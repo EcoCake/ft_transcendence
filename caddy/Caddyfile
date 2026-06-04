@@ -1,0 +1,14 @@
+# This tells Caddy to manage local HTTPS for 'localhost'
+localhost {
+    # 1. Route API requests to the NestJS Backend
+    handle /api/* {
+        # 'backend' is the service name in our docker-compose file
+        reverse_proxy backend:3000
+    }
+
+    # 2. Route everything else to the React Frontend
+    handle {
+        # 'frontend' is the service name in our docker-compose file
+        reverse_proxy frontend:5173
+    }
+}

@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: tumblr_db
+    environment:
+      POSTGRES_USER: ${DB_USER:-tumblr_admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-super_secret_pass}
+      POSTGRES_DB: ${DB_NAME:-tumblr_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: tumblr_backend
+    volumes:
+      - ./backend:/usr/src/app
+      - /usr/src/app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://${DB_USER:-tumblr_admin}:${DB_PASSWORD:-super_secret_pass}@postgres:5432/${DB_NAME:-tumblr_db}?schema=public
+    depends_on:
+      - postgres
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: tumblr_frontend
+    volumes:
+      - ./frontend:/usr/src/app
+      - /usr/src/app/node_modules
+    # We can remove ports: - "5173:5173" here later if we want to force traffic through Caddy, 
+    # but let's leave it for now so we can bypass Caddy while debugging
+    ports: 
+      - "5173:5173"
+    depends_on:
+      - backend
+
+  # --- CADDY SERVICE ---
+  caddy:
+    image: caddy:2-alpine
+    container_name: tumblr_caddy
+    ports:
+      - "80:80"     # Standard HTTP
+      - "443:443"   # Secure HTTPS
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+
+volumes:
+  pgdata:
+  # --- NEW CADDY VOLUMES ---
+  caddy_data:
+  caddy_config:

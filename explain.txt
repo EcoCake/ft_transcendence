@@ -1,0 +1,55 @@
+the structure for project:
+
+ft_transcendence/
+├── backend/                 NestJS API (we will generate this)
+│   ├── src/                 All the backend TypeScript code
+│   └── Dockerfile.dev       Tells Docker how to run backend
+│
+├── frontend/                React App (we will generate this)
+│   ├── src/                 All UI components live here
+│   └── Dockerfile.dev       Tells Docker how to run your frontend
+│
+├── caddy/                   Reverse Proxy
+│   └── Caddyfile            The file that handles your HTTPS
+│
+├── docker-compose.yml       The "master switch" that boots up all your containers
+├── .gitignore               Selfexplanatory
+└── README.md                Same
+
+
+
+how to run:
+-go to root (ft_transcendence/)
+-docker-compose up --build (it goes and builds both front and backend)
+-in browser u do http://localhost:5173 and we can see Vite running
+ in logs we can see that database is rdy to accept connecrtions so its all gucci
+ backend aswell says Nest application successfully started which means the Nestjs is connected to that db and listening on port 3000
+ typeORM is fully functional rdy to get shi done se we can start with a user table i believe (ez start)
+
+
+we also have caddy connected(we will still get the not secure page because caddy is self signing the site but it is poxuy)
+
+our docker version for make fclean is the following:
+
+docker-compose down
+---this keeps the built images and db data, stops all containers and removes them. when we do up it is much faster
+
+
+this is what we will use mostly
+=======================================================
+cache clear : docker-compose down --rmi all
+it also deleted the built images but keeps shi like postgresql database tables etc
+=======================================================
+
+
+the ultra nuke:
+docker-compose down -v --rmi all
+
+-v is for the volumes. it nukes contaiknes cached images and perma deletes db volumes and caddy certificates aswell.
+ONLY USE IT IN LIKE FINAL TEST SCENARIO THIS WILL RESULT IN WIPING ALL SHIT WE USE FOR TESTS
+
+
+incase you run out of space (docker can take many gigs) we can use the following cmd to remove all currently not running stuff:
+docker system prune -a --volumes
+(it will ask are u sure just press ye and call it a day)
+
