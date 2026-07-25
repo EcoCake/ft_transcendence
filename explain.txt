@@ -20,6 +20,7 @@ ft_transcendence/
 
 how to run:
 -go to root (ft_transcendence/)
+
 -docker-compose up --build (it goes and builds both front and backend)
 -in browser u do http://localhost:5173 and we can see Vite running
  in logs we can see that database is rdy to accept connecrtions so its all gucci
