@@ -1,0 +1,36 @@
+import React from 'react';
+import { SectionCard } from '../components/ui/SectionCard';
+
+export const PrivacyPolicy: React.FC = () => {
+  return (
+    <div className="w-full max-w-3xl mx-auto">
+      <SectionCard
+        title="PRIVACY POLICY"
+        description="Last updated: July 2026"
+      >
+        <div className="space-y-4 text-sm text-brand-text/90 leading-relaxed break-words font-medium">
+          <section>
+            <h4 className="font-bold text-brand-text mb-1">1. Information We Collect</h4>
+            <p className="text-brand-text/70">
+              For 42 Ft_Transcendence user accounts, we collect basic profile information (username, email, avatar, and 2FA status) necessary to operate your microblogging account.
+            </p>
+          </section>
+
+          <section>
+            <h4 className="font-bold text-brand-text mb-1">2. GDPR & Data Control</h4>
+            <p className="text-brand-text/70">
+              In accordance with GDPR compliance, you maintain full ownership of your data. You may request a complete export or deletion of your blog posts and account history at any time.
+            </p>
+          </section>
+
+          <section>
+            <h4 className="font-bold text-brand-text mb-1">3. Cookies & Local Storage</h4>
+            <p className="text-brand-text/70">
+              We use local storage exclusively for essential features such as preserving active session tokens and language preferences.
+            </p>
+          </section>
+        </div>
+      </SectionCard>
+    </div>
+  );
+};
