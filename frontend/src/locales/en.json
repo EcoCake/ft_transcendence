@@ -1,0 +1,9 @@
+{
+  "welcome": "Welcome back",
+  "login": "Log In",
+  "logout": "Log Out",
+  "language": "Language",
+  "enable2FA": "Enable 2FA Verification",
+  "save": "Save Settings",
+  "savedSuccess": "Settings saved successfully!"
+}

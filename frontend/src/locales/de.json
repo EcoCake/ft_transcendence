@@ -1,0 +1,9 @@
+{
+  "welcome": "Willkommen zurück",
+  "login": "Anmelden",
+  "logout": "Abmelden",
+  "language": "Sprache",
+  "enable2FA": "2FA-Verifizierung aktivieren",
+  "save": "Einstellungen speichern",
+  "savedSuccess": "Einstellungen erfolgreich gespeichert!"
+}
