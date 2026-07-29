@@ -54,3 +54,12 @@ incase you run out of space (docker can take many gigs) we can use the following
 docker system prune -a --volumes
 (it will ask are u sure just press ye and call it a day)
 
+
+
+when we done w api we will edit useFeed.ts to call fetch() or whatever we gonna use
+
+useFeed.ts: state management and crud logic
+TextArea.tsx: reuable form primitive for text shi
+PostComposer.tsx: purely for drafting tags and character count validation
+CommentSection.tsx:rendering list of comments and reply input
+PostCard.tsx: presentational component for post layout. holds the ui view state which is fine
