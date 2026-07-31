@@ -63,3 +63,28 @@ TextArea.tsx: reuable form primitive for text shi
 PostComposer.tsx: purely for drafting tags and character count validation
 CommentSection.tsx:rendering list of comments and reply input
 PostCard.tsx: presentational component for post layout. holds the ui view state which is fine
+
+
+IMPORTANT NOTICE:
+modified makefile so if u change the dockerfile or package json u need to do --build, cuz build everytime was actually unnessecary
+
+-----------------------
+small explaination/visualization whitelist
+
+we ask for JSON like this:
+{
+  "name": "Alice",
+  "email": "alice@example.com",
+}
+
+we get JSON like this:
+{
+  "name": "Alice",
+  "email": "alice@example.com",
+  "isAdmin": true,
+  "role": "admin"
+}
+
+to prevent processing extra field we turn on whitelist, so it will delete the extra field and still process name & email
+by forbidNonWhitelisted on, it rejects the entire request, 400 error
+-> easier for debugging, malicious req gettin noticed and error msgs for accidental incorrect input
