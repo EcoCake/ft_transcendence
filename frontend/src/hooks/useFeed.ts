@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Post, PostAuthor } from '../types/post';
 
 
-//extract all logicx and state mutations data handle outside of ui
+//extract all logic and state mutations data handle outside of ui
 
 const MOCK_CURRENT_USER: PostAuthor = {
   id: 'usr_1',
@@ -34,12 +34,13 @@ const INITIAL_POSTS: Post[] = [
 export const useFeed = () => {
   const [posts, setPosts] = useState<Post[]>(INITIAL_POSTS);
 
-  const createPost = (content: string, tags: string[]) => {
+  const createPost = (content: string, tags: string[], imageUrl?: string) => {
     const newPost: Post = {
       id: Date.now().toString(),
       author: MOCK_CURRENT_USER,
       content,
       tags,
+      imageUrl, // optional image URL
       createdAt: 'Just now',
       likesCount: 0,
       isLiked: false,
@@ -65,7 +66,6 @@ export const useFeed = () => {
       })
     );
   };
-
 
   const addComment = (postId: string, content: string) => {
     const newComment = {

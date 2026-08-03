@@ -20,6 +20,7 @@ i18n
       de: { translation: de },
       ru: { translation: ru },
     },
+    lng: localStorage.getItem('app_lang') || 'en',
     fallbackLng: 'en',
     interpolation: {
       escapeValue: false,

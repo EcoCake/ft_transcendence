@@ -63,15 +63,29 @@ export const PostCard: React.FC<PostCardProps> = ({
           )}
         </div>
 
-        <div className="py-1">
-          <p className="text-sm sm:text-base text-brand-text leading-relaxed break-words font-normal">
-            {post.content}
-          </p>
+        {/* 2. post+ image */}
+        <div className="py-1 space-y-3">
+          {post.content && (
+            <p className="text-sm sm:text-base text-brand-text leading-relaxed break-words font-normal">
+              {post.content}
+            </p>
+          )}
+
+          {post.imageUrl && (
+            <div className="overflow-hidden rounded-2xl border border-brand-muted/15 bg-brand-surface/30">
+              <img
+                src={post.imageUrl}
+                alt="Post attachment"
+                className="w-full max-h-[420px] object-cover hover:scale-[1.01] transition-transform duration-200"
+                loading="lazy"
+              />
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-brand-muted/15 text-xs font-semibold text-brand-muted">
           <div className="flex items-center gap-2">
-            {/* Like Toggle */}
+            {/* like toggle */}
             <button
               onClick={() => onToggleLike(post.id)}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all ${

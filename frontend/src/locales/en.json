@@ -1,4 +1,5 @@
 {
+  "auth":{
   "welcome": "Welcome back",
   "login": "Log In",
   "logout": "Log Out",
@@ -6,4 +7,28 @@
   "enable2FA": "Enable 2FA Verification",
   "save": "Save Settings",
   "savedSuccess": "Settings saved successfully!"
+ },
+  "composer": {
+    "placeholder": "What's on your mind?",
+    "post": "Post",
+    "image": "Image",
+    "addTag": "Add tag (press Enter)",
+    "maxTags": "Max 5 tags reached",
+    "dropImage": "Drop image here to attach"
+  },
+  "feed": {
+    "noPosts": "No posts found.",
+    "noComments": "No comments yet. Be the first to reply!",
+    "writeComment": "Write a comment...",
+    "reply": "Reply",
+    "deletePost": "Delete post",
+    "deleteComment": "Delete comment",
+    "justNow": "Just now"
+  },
+  "settings": {
+    "languageTitle": "LANGUAGE",
+    "languageSubtitle": "Interface language selection",
+    "securityTitle": "SECURITY",
+    "enable2FA": "Enable 2FA Verification"
+  }
 }
