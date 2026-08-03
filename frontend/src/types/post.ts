@@ -2,7 +2,7 @@ export interface PostAuthor {
   id: string;
   name: string;
   username: string;
-  avatarUrl?: string;
+  avatar?: string;
   isOnline?: boolean;
 }
 
@@ -18,8 +18,9 @@ export interface Post {
   author: PostAuthor;
   content: string;
   tags: string[];
-  createdAt: string;
   likesCount: number;
-  isLiked?: boolean;
   comments: Comment[];
+  createdAt: string;
+  imageUrl?: string;
+  isLiked: boolean;
 }

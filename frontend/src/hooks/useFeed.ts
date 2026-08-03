@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { Post, PostAuthor } from '../types/post';
+import { parseHashtags } from '../utils/hashtags';
 
-
-//extract all logicx and state mutations data handle outside of ui
+export type SearchFilterType = 'tags' | 'users';
 
 const MOCK_CURRENT_USER: PostAuthor = {
   id: 'usr_1',
@@ -16,7 +16,7 @@ const INITIAL_POSTS: Post[] = [
     id: '1',
     author: { id: 'usr_2', name: 'Sophia', username: 'naerizz', isOnline: false },
     content: 'Girlypops chillin vibin testin',
-    tags: ['#tumblr', '#girlypop'],
+    tags: ['#tumblr', '#girlypop', '#lain', '#friends'],
     createdAt: '2 hours ago',
     likesCount: 12,
     isLiked: false,
@@ -31,15 +31,69 @@ const INITIAL_POSTS: Post[] = [
   },
 ];
 
+const parseSingleWordTags = parseHashtags;
+
 export const useFeed = () => {
   const [posts, setPosts] = useState<Post[]>(INITIAL_POSTS);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState<SearchFilterType>('tags');
 
-  const createPost = (content: string, tags: string[]) => {
+  const filteredPosts = useMemo(() => {
+    const rawQuery = searchQuery.trim().toLowerCase();
+    if (!rawQuery) return posts;
+
+    return posts.filter((post) => {
+      const postTags = (post.tags || []).map((t) => t.toLowerCase());
+      const username = (post.author?.username || '').toLowerCase();
+      const authorName = (post.author?.name || '').toLowerCase();
+
+      if (filterType === 'tags') {
+        const searchTags = parseSingleWordTags(rawQuery);
+        if (searchTags.length === 0) return true;
+
+        //post must match all requested single word tags
+        return searchTags.every((searchTag) =>
+          postTags.some((pt) => pt.includes(searchTag.toLowerCase()))
+        );
+      }
+
+      if (filterType === 'users') {
+        const cleanQuery = rawQuery.startsWith('@') ? rawQuery.slice(1) : rawQuery;
+        return username.includes(cleanQuery) || authorName.includes(cleanQuery);
+      }
+
+      return true;
+    });
+  }, [posts, searchQuery, filterType]);
+
+  const handleTagClick = (tag: string) => {
+    const cleanTag = tag.startsWith('#') ? tag : `#${tag}`;
+    const currentTags = parseSingleWordTags(searchQuery);
+
+    const exists = currentTags.some(
+      (t) => t.toLowerCase() === cleanTag.toLowerCase()
+    );
+
+    let nextTags: string[];
+    if (exists) {
+      nextTags = currentTags.filter(
+        (t) => t.toLowerCase() !== cleanTag.toLowerCase()
+      );
+    } else {
+      nextTags = [...currentTags, cleanTag];
+    }
+
+    setSearchQuery(nextTags.join(' '));
+    setFilterType('tags');
+  };
+
+  const createPost = (content: string, tags: string[], imageUrl?: string) => {
     const newPost: Post = {
       id: Date.now().toString(),
       author: MOCK_CURRENT_USER,
       content,
       tags,
+      imageUrl,
       createdAt: 'Just now',
       likesCount: 0,
       isLiked: false,
@@ -65,7 +119,6 @@ export const useFeed = () => {
       })
     );
   };
-
 
   const addComment = (postId: string, content: string) => {
     const newComment = {
@@ -96,7 +149,12 @@ export const useFeed = () => {
 
   return {
     currentUser: MOCK_CURRENT_USER,
-    posts,
+    posts: filteredPosts,
+    searchQuery,
+    setSearchQuery,
+    filterType,
+    setFilterType,
+    handleTagClick,
     createPost,
     deletePost,
     toggleLike,

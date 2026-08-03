@@ -17,7 +17,7 @@ export const UserProfileCard: React.FC = () => {
               Alicia
             </h2>
             <p className="text-xs text-brand-muted font-medium truncate leading-normal">
-              @alicia • {t('welcome')}
+              @alicia • {t('auth.welcome', 'Welcome back')}
             </p>
           </div>
         </div>

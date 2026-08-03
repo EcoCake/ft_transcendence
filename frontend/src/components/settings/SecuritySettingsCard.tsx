@@ -16,15 +16,15 @@ export const SecuritySettingsCard: React.FC<SecuritySettingsCardProps> = ({
 
   return (
     <SectionCard
-      title="SECURITY"
-      description="Two-factor authentication preferences"
+      title={t('settings.securityTitle', 'SECURITY')}
+      description={t('settings.securityDescription', 'Two-factor authentication preferences')}
       className="md:col-span-2"
     >
       <div>
         <Toggle
           enabled={is2FAEnabled}
           onChange={onToggle2FA}
-          label={t('enable2FA')}
+          label={t('settings.enable2FA', 'Enable 2FA Verification')}
         />
       </div>
     </SectionCard>

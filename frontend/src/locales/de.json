@@ -1,4 +1,5 @@
 {
+  "auth":{
   "welcome": "Willkommen zurück",
   "login": "Anmelden",
   "logout": "Abmelden",
@@ -6,4 +7,35 @@
   "enable2FA": "2FA-Verifizierung aktivieren",
   "save": "Einstellungen speichern",
   "savedSuccess": "Einstellungen erfolgreich gespeichert!"
+  },
+  "composer": {
+    "placeholder": "Was geht dir durch den Kopf?",
+    "post": "Veröffentlichen",
+    "image": "Bild",
+    "addTag": "Tag hinzufügen (Enter)",
+    "maxTags": "Max. 5 Tags erreicht",
+    "dropImage": "Bild hier ablegen"
+  },
+  "feed": {
+    "noPosts": "Keine Beiträge gefunden.",
+    "noComments": "Noch keine Kommentare. Antworte als Erstes!",
+    "writeComment": "Schreibe einen Kommentar...",
+    "reply": "Antworten",
+    "deletePost": "Beitrag löschen",
+    "deleteComment": "Kommentar löschen",
+    "justNow": "Gerade eben"
+  },
+  "settings": {
+    "languageTitle": "SPRACHE",
+    "languageSubtitle": "App-Sprache wählen",
+    "securityTitle": "SICHERHEIT",
+    "securityDescription": "Einstellungen zur Zwei-Faktor-Authentifizierung",
+    "enable2FA": "2FA-Verifizierung aktivieren"
+  },
+  "quickActions": {
+    "title": "SCHNELLZUGRIFF",
+    "description": "Schnellzugriff",
+    "save": "Speichern",
+    "logout": "Abmelden"
+  }
 }

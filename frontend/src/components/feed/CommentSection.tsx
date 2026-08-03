@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
@@ -17,6 +18,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
   onAddComment,
   onDeleteComment,
 }) => {
+  const { t } = useTranslation();
   const [newComment, setNewComment] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isValid = newComment.trim().length > 0 && newComment.length <= 200;
@@ -68,7 +70,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
             value={newComment}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
-            placeholder="Write a comment..."
+            placeholder={t('feed.writeComment', 'Write a comment...')}
             className="flex-1 min-w-0 bg-transparent text-xs text-brand-text placeholder:text-brand-muted focus:outline-none resize-none leading-relaxed max-h-30 overflow-y-auto"
             maxLength={200}
           />
@@ -79,7 +81,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
             disabled={!isValid}
             className="shrink-0 whitespace-nowrap !py-1 !px-3.5 text-xs"
           >
-            Reply
+            {t('feed.reply', 'Reply')}
           </Button>
         </div>
       </form>
@@ -121,7 +123,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
                 <button
                   onClick={() => onDeleteComment(comment.id)}
                   className="text-brand-muted hover:text-rose-500 text-[10px] font-bold p-1 transition-colors"
-                  title="Delete comment"
+                  title={t('feed.deleteComment', 'Delete comment')}
                 >
                   ✕
                 </button>
@@ -132,7 +134,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
 
         {comments.length === 0 && (
           <p className="text-xs text-brand-muted text-center py-1 italic">
-            No comments yet. Be the first to reply!
+            {t('feed.noComments', 'No comments yet. Be the first to reply!')}
           </p>
         )}
       </div>

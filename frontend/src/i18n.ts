@@ -10,17 +10,19 @@ i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-
-	detection: {
-  	order: ['localStorage', 'navigator'],
-  	caches: ['localStorage'], // saves choice in browser storage
-				},
     resources: {
       en: { translation: en },
       de: { translation: de },
       ru: { translation: ru },
     },
+    supportedLngs: ['en', 'de', 'ru'],
+    load: 'languageOnly', // Normalizes 'ru-RU' -> 'ru' and 'de-DE' -> 'de'
     fallbackLng: 'en',
+    detection: {
+      order: ['localStorage', 'navigator'],
+      caches: ['localStorage'],
+      lookupLocalStorage: 'i18nextLng',
+    },
     interpolation: {
       escapeValue: false,
     },
