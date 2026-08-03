@@ -30,7 +30,7 @@ export const Dashboard: React.FC = () => {
 
       {showToast && (
         <Toast
-          message={t('savedSuccess')}
+          message={t('auth.savedSuccess', 'Settings saved successfully!')}
           type="success"
           onClose={() => setShowToast(false)}
         />

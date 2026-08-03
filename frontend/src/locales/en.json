@@ -29,6 +29,13 @@
     "languageTitle": "LANGUAGE",
     "languageSubtitle": "Interface language selection",
     "securityTitle": "SECURITY",
+    "securityDescription": "Two-factor authentication preferences",
     "enable2FA": "Enable 2FA Verification"
+  },
+  "quickActions": {
+    "title": "QUICK ACTIONS",
+    "description": "Account shortcuts",
+    "save": "Save",
+    "logout": "Log Out"
   }
 }

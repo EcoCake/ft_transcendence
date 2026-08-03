@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
@@ -13,6 +14,7 @@ interface PostCardProps {
   onToggleLike: (postId: string) => void;
   onAddComment: (postId: string, content: string) => void;
   onDeleteComment: (postId: string, commentId: string) => void;
+  onTagClick?: (tag: string) => void;
 }
 
 export const PostCard: React.FC<PostCardProps> = ({
@@ -22,7 +24,9 @@ export const PostCard: React.FC<PostCardProps> = ({
   onToggleLike,
   onAddComment,
   onDeleteComment,
+  onTagClick,
 }) => {
+  const { t } = useTranslation();
   const [showComments, setShowComments] = useState(false);
   const isOwner = currentUser.id === post.author.id;
 
@@ -33,9 +37,9 @@ export const PostCard: React.FC<PostCardProps> = ({
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: 0.2 }}
     >
-      <Card className="p-6 space-y-4">
-        <div className="flex items-center justify-between pb-1">
-          <div className="flex items-center gap-3.5 min-w-0">
+      <Card className="px-5 sm:px-6 pt-2 sm:pt-2.5 pb-5">
+        <div className="flex items-start justify-between min-w-0 mb-3">
+          <div className="flex items-center gap-3 min-w-0">
             <Avatar alt={post.author.name} size="md" isOnline={post.author.isOnline} />
             <div className="min-w-0 space-y-0.5">
               <div className="flex items-center gap-2 flex-wrap">
@@ -55,8 +59,8 @@ export const PostCard: React.FC<PostCardProps> = ({
           {isOwner && (
             <button
               onClick={() => onDeletePost(post.id)}
-              className="text-brand-muted hover:text-rose-500 text-xs font-bold transition-colors p-1.5 rounded-lg hover:bg-brand-surface/50"
-              title="Delete post"
+              className="text-brand-muted hover:text-rose-500 text-xs font-bold transition-colors p-1 rounded-lg hover:bg-brand-surface/50 -mr-1"
+              title={t('feed.deletePost', 'Delete post')}
             >
               ✕
             </button>
@@ -64,7 +68,7 @@ export const PostCard: React.FC<PostCardProps> = ({
         </div>
 
         {/* 2. post+ image */}
-        <div className="py-1 space-y-3">
+        <div className="space-y-3">
           {post.content && (
             <p className="text-sm sm:text-base text-brand-text leading-relaxed break-words font-normal">
               {post.content}
@@ -83,9 +87,9 @@ export const PostCard: React.FC<PostCardProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-brand-muted/15 text-xs font-semibold text-brand-muted">
+        {/* 3. action bar and hashtags */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 mt-3 border-t border-brand-muted/15 text-xs font-semibold text-brand-muted">
           <div className="flex items-center gap-2">
-            {/* like toggle */}
             <button
               onClick={() => onToggleLike(post.id)}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all ${
@@ -114,13 +118,19 @@ export const PostCard: React.FC<PostCardProps> = ({
           {post.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5 items-center max-w-full overflow-hidden">
               {post.tags.map((tag) => (
-                <Badge
+                <button
                   key={tag}
-                  variant="secondary"
-                  className="max-w-[160px] truncate"
+                  type="button"
+                  onClick={() => onTagClick?.(tag)}
+                  className="hover:opacity-80 transition-opacity focus:outline-none"
                 >
-                  {tag}
-                </Badge>
+                  <Badge
+                    variant="secondary"
+                    className="max-w-[160px] truncate cursor-pointer"
+                  >
+                    {tag}
+                  </Badge>
+                </button>
               ))}
             </div>
           )}
@@ -133,7 +143,7 @@ export const PostCard: React.FC<PostCardProps> = ({
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2 }}
-              className="pt-2"
+              className="pt-1"
             >
               <CommentSection
                 comments={post.comments}

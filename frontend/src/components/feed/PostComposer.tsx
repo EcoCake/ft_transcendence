@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
 import { TextArea } from '../ui/TextArea';
+import { parseHashtags } from '../../utils/hashtags';
 import type { PostAuthor } from '../../types/post';
 
 interface PostComposerProps {
@@ -22,7 +23,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
 
   const [content, setContent] = useState('');
   const [tagInput, setTagInput] = useState('');
-  const [tags, setTags] = useState<string[]>(['#ft_transcendence']);
+  const [tags, setTags] = useState<string[]>([]);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -32,7 +33,6 @@ export const PostComposer: React.FC<PostComposerProps> = ({
   const isMaxTags = tags.length >= 5;
   const isValid = content.trim().length > 0 || imagePreview !== null;
 
-  //file handling
   const processFile = (file: File) => {
     if (!file.type.startsWith('image/')) return;
     const previewUrl = URL.createObjectURL(file);
@@ -52,7 +52,6 @@ export const PostComposer: React.FC<PostComposerProps> = ({
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  // drag n drop handlers
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -70,24 +69,24 @@ export const PostComposer: React.FC<PostComposerProps> = ({
     if (file) processFile(file);
   };
 
-  //tag handling
   const handleAddTag = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       if (isMaxTags) return;
 
-      let formatted = tagInput.trim();
-      if (!formatted) return;
+      const newWords = parseHashtags(tagInput, 24);
 
-      if (!formatted.startsWith('#')) formatted = `#${formatted}`;
+      if (newWords.length === 0) return;
 
-      if (formatted.length > 24) {
-        formatted = formatted.slice(0, 24);
+      const updatedTags = [...tags];
+      for (const tag of newWords) {
+        if (updatedTags.length >= 5) break;
+        if (!updatedTags.includes(tag)) {
+          updatedTags.push(tag);
+        }
       }
 
-      if (!tags.includes(formatted)) {
-        setTags([...tags, formatted]);
-      }
+      setTags(updatedTags);
       setTagInput('');
     }
   };
@@ -104,6 +103,8 @@ export const PostComposer: React.FC<PostComposerProps> = ({
 
     //reset state
     setContent('');
+    setTags([]);
+    setTagInput('');
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -150,7 +151,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                   type="button"
                   onClick={handleRemoveImage}
                   className="absolute top-2 right-2 bg-slate-900/80 hover:bg-rose-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold transition-colors shadow-md"
-                  title={t('feed.deletePost', 'Remove image')}
+                  title="Remove image"
                 >
                   ✕
                 </button>
@@ -220,7 +221,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                 placeholder={
                   isMaxTags
                     ? t('composer.maxTags', 'Max 5 tags reached')
-                    : t('composer.addTag', 'Add tag (press Enter)')
+                    : t('composer.addTag', 'Add tags (press Enter)')
                 }
                 maxLength={24}
                 className="bg-transparent text-xs text-brand-text placeholder:text-brand-muted/60 focus:outline-none w-full disabled:opacity-50 disabled:cursor-not-allowed"

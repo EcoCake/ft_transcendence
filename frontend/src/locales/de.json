@@ -29,6 +29,13 @@
     "languageTitle": "SPRACHE",
     "languageSubtitle": "App-Sprache wählen",
     "securityTitle": "SICHERHEIT",
+    "securityDescription": "Einstellungen zur Zwei-Faktor-Authentifizierung",
     "enable2FA": "2FA-Verifizierung aktivieren"
+  },
+  "quickActions": {
+    "title": "SCHNELLZUGRIFF",
+    "description": "Schnellzugriff",
+    "save": "Speichern",
+    "logout": "Abmelden"
   }
 }

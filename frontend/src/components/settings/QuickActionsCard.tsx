@@ -16,15 +16,15 @@ export const QuickActionsCard: React.FC<QuickActionsCardProps> = ({
 
   return (
     <SectionCard
-      title="QUICK ACTIONS"
-      description="Account shortcuts"
+      title={t('quickActions.title', 'QUICK ACTIONS')}
+      description={t('quickActions.description', 'Account shortcuts')}
     >
       <div className="flex flex-col gap-3">
         <Button variant="primary" size="md" onClick={onSave}>
-          {t('save')}
+          {t('quickActions.save', 'Save')}
         </Button>
         <Button variant="secondary" size="md" onClick={onLogout}>
-          {t('logout')}
+          {t('quickActions.logout', 'Log Out')}
         </Button>
       </div>
     </SectionCard>
