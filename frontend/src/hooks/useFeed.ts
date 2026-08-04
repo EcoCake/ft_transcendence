@@ -20,6 +20,7 @@ const INITIAL_POSTS: Post[] = [
     createdAt: '2 hours ago',
     likesCount: 12,
     isLiked: false,
+    reblogsCount: 3,
     comments: [
       {
         id: 'c1',
@@ -97,6 +98,7 @@ export const useFeed = () => {
       createdAt: 'Just now',
       likesCount: 0,
       isLiked: false,
+      reblogsCount: 0,
       comments: [],
     };
     setPosts((prev) => [newPost, ...prev]);
@@ -137,6 +139,16 @@ export const useFeed = () => {
     );
   };
 
+  const reblogPost = (postId: string) => {
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.id === postId
+          ? { ...post, reblogsCount: (post.reblogsCount || 0) + 1 }
+          : post
+      )
+    );
+  };
+
   const deleteComment = (postId: string, commentId: string) => {
     setPosts((prev) =>
       prev.map((post) =>
@@ -158,6 +170,7 @@ export const useFeed = () => {
     createPost,
     deletePost,
     toggleLike,
+    reblogPost,
     addComment,
     deleteComment,
   };

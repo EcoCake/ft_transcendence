@@ -1,4 +1,9 @@
 {
+"nav": {
+"feed": "Лента",
+"profile": "Мой профиль",
+"settings": "Настройки"
+},
 "auth":{
 "welcome": "Добро пожаловать",
 "login": "Войти",
@@ -23,6 +28,7 @@
 "reply": "Ответить",
 "deletePost": "Удалить запись",
 "deleteComment": "Удалить комментарий",
+"reblogPost": "Репост",
 "justNow": "Только что"
 },
 "settings": {
