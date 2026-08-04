@@ -93,3 +93,5 @@ by forbidNonWhitelisted on, it rejects the entire request, 400 error
 implementing UsersService so controllers go thru it to touch the db. this way all queries, saving and lookup stay in one place, makes it more clean, secure and easier to maintain
 it also uses typeorm repo (findone, save, etc) not raw sql so its part of "sql injection prevention module"
 will only run once
+
+
