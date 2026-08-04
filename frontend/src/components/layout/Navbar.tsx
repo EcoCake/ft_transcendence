@@ -1,0 +1,130 @@
+import React from 'react';
+import { NavLink } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+
+interface NavbarProps {
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+  activeFilter?: 'tags' | 'users';
+  onFilterChange?: (filter: 'tags' | 'users') => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({
+  searchQuery = '',
+  onSearchChange,
+  activeFilter = 'tags',
+  onFilterChange,
+}) => {
+  const { t } = useTranslation();
+
+  return (
+    <header className="sticky top-0 z-40 bg-brand-surface/90 backdrop-blur-md border-b border-brand-muted/15 px-4 py-2.5">
+      <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+
+        {/* logo */}
+        <NavLink
+          to="/feed"
+          className="text-lg font-black text-brand-text shrink-0 hover:opacity-80 transition-opacity"
+        >
+          ft_transcendence<span className="text-brand-accent">.</span>
+        </NavLink>
+
+        {/* embedded compact searchbar - wraps to its own row below sm breakpoint so it never fights nav links for space */}
+        <div className="order-3 w-full sm:order-none sm:w-auto sm:flex-1 min-w-0 max-w-md relative flex items-center gap-2 bg-brand-bg/60 border border-brand-muted/25 rounded-2xl px-3 py-1.5 focus-within:border-brand-accent transition-colors">
+          <span className="text-brand-muted text-xs shrink-0">🔍</span>
+
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+            placeholder={
+              activeFilter === 'tags'
+                ? 'Search #tags...'
+                : 'Search @users...'
+            }
+            className="w-full min-w-0 bg-transparent text-xs text-brand-text placeholder:text-brand-muted/60 focus:outline-none"
+          />
+
+          {/* clear button */}
+          {searchQuery && (
+            <button
+              onClick={() => onSearchChange?.('')}
+              className="text-brand-muted hover:text-brand-text text-xs font-bold px-1"
+            >
+              ✕
+            </button>
+          )}
+
+          {/* filter pills toggle */}
+          <div className="flex items-center gap-1 border-l border-brand-muted/20 pl-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onFilterChange?.('tags')}
+              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-colors ${
+                activeFilter === 'tags'
+                  ? 'bg-brand-accent/20 text-brand-accent'
+                  : 'text-brand-muted hover:text-brand-text'
+              }`}
+            >
+              #Tags
+            </button>
+            <button
+              type="button"
+              onClick={() => onFilterChange?.('users')}
+              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-colors ${
+                activeFilter === 'users'
+                  ? 'bg-brand-accent/20 text-brand-accent'
+                  : 'text-brand-muted hover:text-brand-text'
+              }`}
+            >
+              @Users
+            </button>
+          </div>
+        </div>
+
+        {/* nav links */}
+        <nav className="flex items-center gap-1 shrink-0">
+          <NavLink
+            to="/feed"
+            className={({ isActive }) =>
+              `px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                isActive
+                  ? 'bg-brand-accent/15 text-brand-accent'
+                  : 'text-brand-muted hover:text-brand-text'
+              }`
+            }
+          >
+            {t('nav.feed', 'Feed')}
+          </NavLink>
+
+          <NavLink
+            to="/profile"
+            className={({ isActive }) =>
+              `px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                isActive
+                  ? 'bg-brand-accent/15 text-brand-accent'
+                  : 'text-brand-muted hover:text-brand-text'
+              }`
+            }
+          >
+            {t('nav.profile', 'My Profile')}
+          </NavLink>
+
+          <NavLink
+            to="/settings"
+            className={({ isActive }) =>
+              `px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                isActive
+                  ? 'bg-brand-accent/15 text-brand-accent'
+                  : 'text-brand-muted hover:text-brand-text'
+              }`
+            }
+          >
+            {t('nav.settings', 'Settings')}
+          </NavLink>
+        </nav>
+
+      </div>
+    </header>
+  );
+};

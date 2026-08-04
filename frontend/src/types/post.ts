@@ -23,4 +23,5 @@ export interface Post {
   createdAt: string;
   imageUrl?: string;
   isLiked: boolean;
+  reblogsCount?: number;
 }

@@ -1,70 +1,51 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
-import { AnimatePresence } from 'framer-motion';
-import { useFeed } from '../../hooks/useFeed';
+import { useOutletContext } from 'react-router-dom';
 import { PostComposer } from './PostComposer';
 import { PostCard } from './PostCard';
-import { SearchBar } from './SearchBar';
+import { Card } from '../ui/Card';
+import type { useFeed } from '../../hooks/useFeed';
 
 export const FeedSection: React.FC = () => {
-  const { t } = useTranslation();
   const {
     currentUser,
     posts,
     searchQuery,
-    setSearchQuery,
-    filterType,
-    setFilterType,
-    handleTagClick,
     createPost,
     deletePost,
     toggleLike,
+    reblogPost,
     addComment,
     deleteComment,
-  } = useFeed();
+    handleTagClick,
+  } = useOutletContext<ReturnType<typeof useFeed>>();
 
   return (
     <div className="space-y-6">
-      <SearchBar
-        query={searchQuery}
-        onQueryChange={setSearchQuery}
-        activeFilter={filterType}
-        onFilterChange={setFilterType}
-      />
-
+      {/* post composer */}
       <PostComposer currentUser={currentUser} onPostCreate={createPost} />
 
+      {/* post list*/}
       <div className="space-y-4">
         {posts.length === 0 ? (
-          <div className="text-center py-12 bg-brand-surface/40 border border-brand-muted/15 rounded-2xl space-y-2">
-            <p className="text-2xl">🔍</p>
-            <p className="text-sm font-semibold text-brand-text">
-              {t('feed.noPosts', 'No posts found.')}
-            </p>
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="text-xs text-brand-accent hover:underline font-bold"
-              >
-                Clear filter
-              </button>
-            )}
-          </div>
+          <Card className="p-8 text-center text-brand-muted text-xs sm:text-sm">
+            {searchQuery
+              ? `No posts found matching "${searchQuery}"`
+              : 'No posts yet! Be the first to post something.'}
+          </Card>
         ) : (
-          <AnimatePresence>
-            {posts.map((post) => (
-              <PostCard
-                key={post.id}
-                post={post}
-                currentUser={currentUser}
-                onDeletePost={deletePost}
-                onToggleLike={toggleLike}
-                onAddComment={addComment}
-                onDeleteComment={deleteComment}
-                onTagClick={handleTagClick}
-              />
-            ))}
-          </AnimatePresence>
+          posts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              currentUser={currentUser}
+              onDeletePost={deletePost}
+              onToggleLike={toggleLike}
+              onAddComment={addComment}
+              onDeleteComment={deleteComment}
+              onReblogPost={reblogPost}
+              onTagClick={handleTagClick}
+            />
+          ))
         )}
       </div>
     </div>

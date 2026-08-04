@@ -1,4 +1,9 @@
 {
+  "nav": {
+    "feed": "Feed",
+    "profile": "My Profile",
+    "settings": "Settings"
+  },
   "auth":{
   "welcome": "Welcome back",
   "login": "Log In",
@@ -23,6 +28,7 @@
     "reply": "Reply",
     "deletePost": "Delete post",
     "deleteComment": "Delete comment",
+    "reblogPost": "Reblog post",
     "justNow": "Just now"
   },
   "settings": {

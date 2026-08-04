@@ -14,6 +14,7 @@ interface PostCardProps {
   onToggleLike: (postId: string) => void;
   onAddComment: (postId: string, content: string) => void;
   onDeleteComment: (postId: string, commentId: string) => void;
+  onReblogPost?: (postId: string) => void;
   onTagClick?: (tag: string) => void;
 }
 
@@ -24,6 +25,7 @@ export const PostCard: React.FC<PostCardProps> = ({
   onToggleLike,
   onAddComment,
   onDeleteComment,
+  onReblogPost,
   onTagClick,
 }) => {
   const { t } = useTranslation();
@@ -112,6 +114,15 @@ export const PostCard: React.FC<PostCardProps> = ({
             >
               <span>💬</span>
               <span>{post.comments.length}</span>
+            </button>
+
+            <button
+              onClick={() => onReblogPost?.(post.id)}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-brand-muted hover:text-emerald-500 hover:bg-emerald-500/10 transition-all"
+              title={t('feed.reblogPost', 'Reblog post')}
+            >
+              <span>🔁</span>
+              <span>{post.reblogsCount || 0}</span>
             </button>
           </div>
 
