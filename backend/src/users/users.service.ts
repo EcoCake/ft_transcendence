@@ -11,10 +11,13 @@ export class UsersService {
   ) {}
 
   async findByEmail(email: string): Promise<User | null> { //promise returns either user or null
-    return this.usersRepository.findOne({ where: { email } });
+    return this.usersRepository.findOne({ where: { email: email.toLowerCase().trim() } });
   }
 
   async create(userData: Partial<User>): Promise<User> { //accepts obj with some of users fields since id not set by us
+    if (userData.email) {
+      userData.email = userData.email.toLowerCase().trim();
+    }
     const user = this.usersRepository.create(userData); //creates user, next line saves in db and returns saved row with autogenereated fields filled
     return this.usersRepository.save(user);
   }
