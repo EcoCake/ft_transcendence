@@ -1,7 +1,10 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, type HTMLMotionProps } from 'framer-motion';
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+//extends framer-motions own prop type, not React.ButtonHTMLAttributes:
+//the two disagree on overlapping handlers (like onAnimationStart) which forces
+//an any cast at the spread below if you extend the plain DOM type instead
+interface ButtonProps extends HTMLMotionProps<'button'> {
   variant?: 'primary' | 'secondary' | 'outline' | 'danger';
   size?: 'sm' | 'md' | 'lg';
   children: React.ReactNode;
@@ -39,7 +42,7 @@ export const Button: React.FC<ButtonProps> = ({
       className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${
         disabled ? 'opacity-50 cursor-not-allowed' : ''
       } ${className}`}
-      {...(props as any)}
+      {...props}
     >
       <span className="truncate max-w-full">{children}</span>
     </motion.button>

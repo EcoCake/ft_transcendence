@@ -19,7 +19,22 @@
 "image": "Фото",
 "addTag": "Добавить тег (Enter)",
 "maxTags": "Максимум 5 тегов",
-"dropImage": "Перетащите изображение сюда"
+"dropImage": "Перетащите изображение сюда",
+"newPost": "Новый пост",
+"typeText": "Текст",
+"typePhoto": "Фото",
+"typeLink": "Ссылка",
+"typeQuote": "Цитата",
+"linkUrlPlaceholder": "https://example.com",
+"linkCaptionPlaceholder": "Напишите что-нибудь об этой ссылке (необязательно)",
+"quotePlaceholder": "Введите цитату...",
+"attributionPlaceholder": "— Автор (необязательно)",
+"title": {
+"text": "Новый текстовый пост",
+"photo": "Новый пост с фото",
+"link": "Новый пост со ссылкой",
+"quote": "Новая цитата"
+}
 },
 "feed": {
 "noPosts": "Посты не найдены.",

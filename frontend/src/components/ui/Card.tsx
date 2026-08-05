@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { motion, type HTMLMotionProps } from 'framer-motion';
 
+//extends framer-motions own prop type not React.HTMLAttributes<HTMLDivElement>:
+//the two disagree on overlapping handlers (like onAnimationStart) which forces
+//an any cast at the spread below if you extend the plain DOM type instead
 interface CardProps extends HTMLMotionProps<'div'> {
   children: React.ReactNode;
   variant?: 'default' | 'pop';

@@ -1,23 +1,29 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
 import { TextArea } from '../ui/TextArea';
+import { Input } from '../ui/Input';
 import { parseHashtags } from '../../utils/hashtags';
-import type { PostAuthor } from '../../types/post';
+import { isSafeUrl } from '../../utils/sanitize';
+import type { PostAuthor, PostType, CreatePostHandler } from '../../types/post';
 
 interface PostComposerProps {
   currentUser: PostAuthor;
-  onPostCreate: (content: string, tags: string[], imageUrl?: string) => void;
+  onPostCreate: CreatePostHandler;
   maxLength?: number;
+  postType?: PostType;
+  bare?: boolean;
 }
 
 export const PostComposer: React.FC<PostComposerProps> = ({
   currentUser,
   onPostCreate,
   maxLength = 500,
+  postType = 'text',
+  bare = false,
 }) => {
   const { t } = useTranslation();
 
@@ -26,12 +32,26 @@ export const PostComposer: React.FC<PostComposerProps> = ({
   const [tags, setTags] = useState<string[]>([]);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+  const [attribution, setAttribution] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  //picking "photo" from the FAB wheel should jump straight to the file
+  //picker, only run once on mount so it doesn't refire on every rerender
+  useEffect(() => {
+    if (postType === 'photo') fileInputRef.current?.click();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const remainingChars = maxLength - content.length;
   const isMaxTags = tags.length >= 5;
-  const isValid = content.trim().length > 0 || imagePreview !== null;
+  //isSafeUrl (not just non-empty) gates submission so javascript:/data: links
+  //can't be posted — type="url" alone doesn't reject those schemes
+  const isValid =
+    postType === 'link'
+      ? isSafeUrl(linkUrl)
+      : content.trim().length > 0 || imagePreview !== null;
 
   const processFile = (file: File) => {
     if (!file.type.startsWith('image/')) return;
@@ -99,27 +119,37 @@ export const PostComposer: React.FC<PostComposerProps> = ({
     e.preventDefault();
     if (!isValid) return;
 
-    onPostCreate(content.trim(), tags, imagePreview || undefined);
+    onPostCreate(content.trim(), tags, imagePreview || undefined, postType, {
+      linkUrl: linkUrl.trim() || undefined,
+      quoteAttribution: attribution.trim() || undefined,
+    });
 
     //reset state
     setContent('');
     setTags([]);
     setTagInput('');
     setImagePreview(null);
+    setLinkUrl('');
+    setAttribution('');
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  return (
-    <Card
-      className={`p-6 space-y-5 relative transition-colors ${
-        isDragging
-          ? 'border-brand-accent bg-brand-surface/80 ring-2 ring-brand-accent/30'
-          : ''
-      }`}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-    >
+  //bare skips the Card wrapper (bg/border/shadow) so we don't get a
+  //card-inside-a-card look when this is rendered inside CreatePostModal
+  const wrapperClassName = `${bare ? '' : 'p-6'} space-y-5 relative transition-colors ${
+    isDragging ? 'border-brand-accent bg-brand-surface/80 ring-2 ring-brand-accent/30' : ''
+  }`;
+
+  const dragHandlers = {
+    onDragOver: handleDragOver,
+    onDragLeave: handleDragLeave,
+    onDrop: handleDrop,
+  };
+
+  //same form markup either way, only the outer wrapper differs, so build
+  //it once and swap the wrapper below instead of duplicating this block
+  const body = (
+    <>
       {isDragging && (
         <div className="absolute inset-0 bg-brand-surface/90 backdrop-blur-xs z-30 rounded-2xl flex items-center justify-center border-2 border-dashed border-brand-accent">
           <p className="text-sm font-bold text-brand-text flex items-center gap-2">
@@ -132,13 +162,42 @@ export const PostComposer: React.FC<PostComposerProps> = ({
         <div className="flex gap-4 items-start">
           <Avatar alt={currentUser.name} size="md" />
           <div className="flex-1 space-y-3 min-w-0">
+            {postType === 'link' && (
+              <Input
+                type="url"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder={t('composer.linkUrlPlaceholder', 'https://example.com')}
+                error={
+                  linkUrl.trim().length > 0 && !isSafeUrl(linkUrl)
+                    ? t('composer.linkUrlInvalid', 'Enter a valid http(s) link')
+                    : undefined
+                }
+              />
+            )}
+
             <TextArea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder={t('composer.placeholder', "What's on your mind?")}
-              rows={3}
+              placeholder={
+                postType === 'link'
+                  ? t('composer.linkCaptionPlaceholder', 'Say something about this link (optional)')
+                  : postType === 'quote'
+                  ? t('composer.quotePlaceholder', 'Enter a quote...')
+                  : t('composer.placeholder', "What's on your mind?")
+              }
+              rows={postType === 'quote' ? 4 : 3}
               maxLength={maxLength}
+              className={postType === 'quote' ? 'italic' : ''}
             />
+
+            {postType === 'quote' && (
+              <Input
+                value={attribution}
+                onChange={(e) => setAttribution(e.target.value)}
+                placeholder={t('composer.attributionPlaceholder', '— Attribution (optional)')}
+              />
+            )}
 
             {imagePreview && (
               <div className="relative inline-block max-w-full group">
@@ -251,6 +310,20 @@ export const PostComposer: React.FC<PostComposerProps> = ({
           </div>
         </div>
       </form>
+    </>
+  );
+
+  if (bare) {
+    return (
+      <div className={wrapperClassName} {...dragHandlers}>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <Card className={wrapperClassName} {...dragHandlers}>
+      {body}
     </Card>
   );
 };

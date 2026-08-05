@@ -16,9 +16,8 @@ export const ProfilePage: React.FC = () => {
     handleTagClick,
   } = useOutletContext<ReturnType<typeof useFeed>>();
 
-//ff a username is passed in url (/profile/naerizz), filter for that user
-//otherwise default to showing the current logged in users profile
-
+  //if a username is passed in the url (/profile/naerizz), filter for that
+  //user; otherwise default to showing the current logged-in user's profile
   const targetUsername = username || currentUser.username;
   const userPosts = posts.filter(
     (p) => p.author.username.toLowerCase() === targetUsername.toLowerCase()

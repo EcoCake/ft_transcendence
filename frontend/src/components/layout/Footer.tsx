@@ -2,14 +2,15 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 export const Footer: React.FC = () => {
+  //fixed instead of sitting at the end of the page the feed scrolls
+  //infinitely so theres no natural "bottom of page" to find these links at
   return (
-    <footer className="relative z-10 w-full border-t border-brand-muted/20 bg-brand-surface/40 backdrop-blur-md py-3.5 px-8 mt-auto">
-      <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-brand-muted">
-        <div>
+    <footer className="fixed bottom-0 inset-x-0 z-40 h-12 flex items-center border-t border-brand-muted/20 bg-brand-surface/90 backdrop-blur-md px-4 sm:px-8">
+      <div className="max-w-5xl mx-auto w-full flex items-center justify-between gap-3 text-[11px] sm:text-xs font-mono text-brand-muted">
+        <div className="hidden sm:block truncate">
           © 2026 <span className="font-bold text-brand-text">ft_transcendence</span>
         </div>
-
-        <nav aria-label="Footer Navigation" className="flex gap-6">
+        <nav aria-label="Footer Navigation" className="flex gap-4 sm:gap-6 mx-auto sm:mx-0">
           <Link
             to="/privacy"
             className="hover:text-brand-text transition-colors duration-150 underline-offset-4 hover:underline"
