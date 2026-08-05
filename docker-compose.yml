@@ -18,6 +18,8 @@ services:
       context: ./backend
       dockerfile: Dockerfile.dev
     container_name: tumblr_backend
+    env_file:
+      - ./backend/.env
     volumes:
       - ./backend:/usr/src/app
       - /usr/src/app/node_modules

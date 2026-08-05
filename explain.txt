@@ -88,3 +88,10 @@ we get JSON like this:
 to prevent processing extra field we turn on whitelist, so it will delete the extra field and still process name & email
 by forbidNonWhitelisted on, it rejects the entire request, 400 error
 -> easier for debugging, malicious req gettin noticed and error msgs for accidental incorrect input
+
+
+implementing UsersService so controllers go thru it to touch the db. this way all queries, saving and lookup stay in one place, makes it more clean, secure and easier to maintain
+it also uses typeorm repo (findone, save, etc) not raw sql so its part of "sql injection prevention module"
+will only run once
+
+
