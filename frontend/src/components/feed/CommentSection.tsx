@@ -25,8 +25,11 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setNewComment(e.target.value);
-    
+
     if (textareaRef.current) {
+      //reset to auto first so scrollHeight reflects the new content instead
+      //of the previously-set fixed height; 120px is the spec'd max before
+      //it switches to internal scrolling (see max-h-30 on the element)
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = `${Math.min(
         textareaRef.current.scrollHeight,

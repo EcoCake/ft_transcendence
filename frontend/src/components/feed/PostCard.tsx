@@ -5,6 +5,8 @@ import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
 import { CommentSection } from './CommentSection';
+import { HeartIcon, CommentIcon, RepeatIcon } from '../ui/Icons';
+import { isSafeUrl } from '../../utils/sanitize';
 import type { Post, PostAuthor } from '../../types/post';
 
 interface PostCardProps {
@@ -71,10 +73,42 @@ export const PostCard: React.FC<PostCardProps> = ({
 
         {/* 2. post+ image */}
         <div className="space-y-3">
-          {post.content && (
-            <p className="text-sm sm:text-base text-brand-text leading-relaxed break-words font-normal">
-              {post.content}
-            </p>
+          {post.type === 'quote' ? (
+            <blockquote className="border-l-4 border-brand-accent pl-4 py-1 space-y-2 min-w-0">
+              {post.content && (
+                <p className="text-base sm:text-lg italic text-brand-text leading-relaxed break-words font-medium">
+                  &ldquo;{post.content}&rdquo;
+                </p>
+              )}
+              {post.quoteAttribution && (
+                <footer className="text-xs font-semibold text-brand-muted truncate">
+                  — {post.quoteAttribution}
+                </footer>
+              )}
+            </blockquote>
+          ) : (
+            post.content && (
+              <p className="text-sm sm:text-base text-brand-text leading-relaxed break-words font-normal">
+                {post.content}
+              </p>
+            )
+          )}
+
+          {/* composer already blocks unsafe schemes, but this href is rendered
+              from stored post data so it gets its own check too — a javascript:
+              URI here would run in the clicking user's session */}
+          {post.type === 'link' && post.linkUrl && isSafeUrl(post.linkUrl) && (
+            <a
+              href={post.linkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 min-w-0 rounded-xl border border-brand-muted/20 bg-brand-surface/40 px-3 py-2.5 text-sky-600 hover:bg-brand-surface/70 transition-colors"
+            >
+              <span className="shrink-0">🔗</span>
+              <span className="text-sm font-semibold truncate min-w-0">
+                {post.linkUrl}
+              </span>
+            </a>
           )}
 
           {post.imageUrl && (
@@ -100,7 +134,7 @@ export const PostCard: React.FC<PostCardProps> = ({
                   : 'hover:text-brand-text hover:bg-brand-surface/50'
               }`}
             >
-              <span>{post.isLiked ? '♥' : '♡'}</span>
+              <HeartIcon className="w-4 h-4" filled={post.isLiked} />
               <span>{post.likesCount}</span>
             </button>
 
@@ -112,16 +146,20 @@ export const PostCard: React.FC<PostCardProps> = ({
                   : 'hover:text-brand-text hover:bg-brand-surface/50'
               }`}
             >
-              <span>💬</span>
+              <CommentIcon className="w-4 h-4" />
               <span>{post.comments.length}</span>
             </button>
 
             <button
               onClick={() => onReblogPost?.(post.id)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-brand-muted hover:text-emerald-500 hover:bg-emerald-500/10 transition-all"
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all ${
+                post.isReblogged
+                  ? 'text-emerald-500 bg-emerald-500/10 font-bold'
+                  : 'text-brand-muted hover:text-brand-text hover:bg-brand-surface/50'
+              }`}
               title={t('feed.reblogPost', 'Reblog post')}
             >
-              <span>🔁</span>
+              <RepeatIcon className="w-4 h-4" />
               <span>{post.reblogsCount || 0}</span>
             </button>
           </div>

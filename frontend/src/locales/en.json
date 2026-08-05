@@ -19,7 +19,22 @@
     "image": "Image",
     "addTag": "Add tag (press Enter)",
     "maxTags": "Max 5 tags reached",
-    "dropImage": "Drop image here to attach"
+    "dropImage": "Drop image here to attach",
+    "newPost": "New post",
+    "typeText": "Text",
+    "typePhoto": "Photo",
+    "typeLink": "Link",
+    "typeQuote": "Quote",
+    "linkUrlPlaceholder": "https://example.com",
+    "linkCaptionPlaceholder": "Say something about this link (optional)",
+    "quotePlaceholder": "Enter a quote...",
+    "attributionPlaceholder": "— Attribution (optional)",
+    "title": {
+      "text": "New text post",
+      "photo": "New photo post",
+      "link": "New link post",
+      "quote": "New quote post"
+    }
   },
   "feed": {
     "noPosts": "No posts found.",

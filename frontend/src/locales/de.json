@@ -19,7 +19,22 @@
     "image": "Bild",
     "addTag": "Tag hinzufügen (Enter)",
     "maxTags": "Max. 5 Tags erreicht",
-    "dropImage": "Bild hier ablegen"
+    "dropImage": "Bild hier ablegen",
+    "newPost": "Neuer Beitrag",
+    "typeText": "Text",
+    "typePhoto": "Foto",
+    "typeLink": "Link",
+    "typeQuote": "Zitat",
+    "linkUrlPlaceholder": "https://beispiel.de",
+    "linkCaptionPlaceholder": "Sag etwas zu diesem Link (optional)",
+    "quotePlaceholder": "Zitat eingeben...",
+    "attributionPlaceholder": "— Quelle (optional)",
+    "title": {
+      "text": "Neuer Textbeitrag",
+      "photo": "Neuer Fotobeitrag",
+      "link": "Neuer Link-Beitrag",
+      "quote": "Neues Zitat"
+    }
   },
   "feed": {
     "noPosts": "Keine Beiträge gefunden.",

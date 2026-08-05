@@ -11,6 +11,8 @@ export default {
           accent: '#F4ACB7',    //primary buttons and key highlights
           muted: '#9D8189',     //borders, secondary text, placeholders
           text: '#2D2327',      //darker pick for readable text
+          blush: '#E88C9A',     //deeper tint of accent, for buttons needing contrast
+          rose: '#D96C85',      //deepest tint of accent, for buttons needing contrast (had to add it for the FAB subject to change)
         },
         danger: '#EF4444',     //std red for errors/deletes
         success: '#10B981',    //std green for success states
