@@ -5,6 +5,7 @@ import {
 	CreateDateColumn,
 	UpdateDateColumn,
 } from 'typeorm';
+import { Exclude } from 'class-transformer';
 
 export enum UserRole {
   USER = 'user',
@@ -23,6 +24,7 @@ export class User {
   @Column({ unique: true })
   email: string;
 
+  @Exclude() //when class converted to json for response this field excluded. important else leaked hashed password out of db oopsies
   @Column()
   password: string; // stores the HASHED password, never plain text
 
