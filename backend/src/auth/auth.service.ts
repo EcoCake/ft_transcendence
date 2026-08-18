@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs'; //diff writing cuz we bcrypt doesnt export named things, import whole library
 import { UsersService } from '../users/users.service';
@@ -13,13 +13,22 @@ export class AuthService {
   async register(username: string, email: string, password: string) {
     const hashedPassword = await bcrypt.hash(password, 10); //makes hash, promise built into bcrypt func
 
-    const user = await this.usersService.create({
-      username,
-      email,
-      password: hashedPassword,
+    try
+    {
+      const user = await this.usersService.create({
+        username,
+        email,
+        password: hashedPassword,
     });
-
     return user;
+    }
+    catch (error) 
+    {
+      if (error.code === '23505') { //23505 postgres spec code for constraint violation (unique in user.entity in this case) //=== strict quality no conversion while == tries to conv to same type first (ts thing)
+        throw new ConflictException('Username or email already in use');
+      }
+      throw error;
+    }
   }
 
   async validateUser(email: string, password: string){
