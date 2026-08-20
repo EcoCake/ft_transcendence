@@ -95,3 +95,4 @@ it also uses typeorm repo (findone, save, etc) not raw sql so its part of "sql i
 will only run once
 
 
+Cookie = just the container/delivery mechanism that carries the JWT from the browser to the server automatically on every request. Think of it as the wallet/pocket the ID card sits in.
