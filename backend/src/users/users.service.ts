@@ -14,6 +14,10 @@ export class UsersService {
     return this.usersRepository.findOne({ where: { email: email.toLowerCase().trim() } });
   }
 
+  async findById(id: string): Promise<User | null> { //used by posts.service to check authorId is real see explain.txt
+    return this.usersRepository.findOne({ where: { id } });
+  }
+
   async create(userData: Partial<User>): Promise<User> { //accepts obj with some of users fields since id not set by us
     if (userData.email) {
       userData.email = userData.email.toLowerCase().trim();

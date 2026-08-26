@@ -3,6 +3,9 @@ all : up
 up :
 	@docker compose -f ./docker-compose.yml up
 
+test-api :
+	@./scripts/test-api.sh
+
 clean :
 	@docker compose -f ./docker-compose.yml down
 

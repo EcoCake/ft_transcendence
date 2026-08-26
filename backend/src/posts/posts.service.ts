@@ -1,0 +1,74 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Post, PostType } from './post.entity';
+import { CreatePostDto } from './dto/create-post.dto';
+import { UsersService } from '../users/users.service';
+import { User } from '../users/user.entity';
+
+//what the feed is allowed to show about a posts author NOT the full User row:
+//Post.author is eager loaded so without this GET /api/posts would hand out every
+//posters email (and anything else on we have in the entity) to anyone logged in or not.
+//shape matches frontend/src/types/post.ts PostAuthor (name/avatar not name/avatarUrl) so
+//useFeed.ts can consume this directly once its wired up. User has no separate display
+//name field yet so name just reuses username for now, CHANGE IT IF ANYTHING CHANGES
+export interface PublicAuthor {
+  id: string;
+  name: string;
+  username: string;
+  avatar?: string;
+  isOnline: boolean;
+}
+export type PostResponse = Omit<Post, 'author'> & { author: PublicAuthor };
+
+@Injectable()
+export class PostsService {
+  constructor(
+    @InjectRepository(Post)
+    private postsRepository: Repository<Post>,
+    private usersService: UsersService,
+  ) {}
+
+  private toPublicAuthor(user: User): PublicAuthor {
+    return {
+      id: user.id,
+      name: user.username,
+      username: user.username,
+      avatar: user.avatarUrl ?? undefined,
+      isOnline: user.isOnline,
+    };
+  }
+
+  private toResponse(post: Post): PostResponse {
+    return { ...post, author: this.toPublicAuthor(post.author) };
+  }
+
+  async create(dto: CreatePostDto, authorId: string): Promise<PostResponse> {
+    //authorId comes from the verified JWT (JwtAuthGuard) not the request body so this can only
+    //ever be the logged in user. still refetch instead of trusting the token blindly incase the
+    //account got deleted after the token was issued
+    const author = await this.usersService.findById(authorId);
+    if (!author) {
+      throw new NotFoundException('author not found');
+    }
+
+    const post = this.postsRepository.create({
+      author,
+      content: dto.content,
+      tags: dto.tags ?? [],
+      type: dto.type ?? PostType.TEXT,
+      imageUrl: dto.imageUrl,
+      linkUrl: dto.linkUrl,
+      quoteAttribution: dto.quoteAttribution,
+    });
+
+    const saved = await this.postsRepository.save(post);
+    return this.toResponse(saved);
+  }
+
+  async findAll(): Promise<PostResponse[]> {
+    //newest first matches the feed order on frontend
+    const posts = await this.postsRepository.find({ order: { createdAt: 'DESC' } });
+    return posts.map((post) => this.toResponse(post));
+  }
+}
