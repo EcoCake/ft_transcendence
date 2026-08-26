@@ -96,3 +96,99 @@ will only run once
 
 
 Cookie = just the container/delivery mechanism that carries the JWT from the browser to the server automatically on every request. Think of it as the wallet/pocket the ID card sits in.
+
+-----------------------
+alicia
+
+added the Posts feature + a real auth guard.
+
+post entity (backend/src/posts/post.entity.ts): id, author (relation to User, eager loaded), content
+(varchar 500), tags (simple-array, max 5 / 24 chars each), type enum (text/photo/link/quote, mirrors
+frontend/src/types/post.ts), imageUrl/linkUrl/quoteAttribution nullable, createdAt/updatedAt. no
+likes/comments/reblogs on it yet, those are their own small features later didnt want to guess the
+shape before we actually build them
+
+CreatePostDto validation: content required + trimmed + max 500 (so both "" and "   " get rejected,
+not just the literal empty string). max 5 tags, 24 chars each. type is optional (defaults to text),
+but if you set type:"photo"/"link"/"quote" you now MUST also send the matching
+imageUrl/linkUrl/quoteAttribution or it 400s, cant have a photo post with no photo
+
+the author on every post is a slim shape, NOT the full User row: {id, name, username, avatar,
+isOnline}. Post.author is eager loaded so without scoping this down, GET /api/posts wouldve handed
+out every poster's email (and anything else on User) to anyone, logged in or not. shape matches
+frontend/src/types/post.ts PostAuthor exactly (name/avatar, not username/avatarUrl) so useFeed.ts
+can consume it directly once its wired up. User has no separate display name column yet so name
+just reuses username for now.
+
+real auth: installed cookie-parser so req.cookies actually works, wrote a small JwtAuthGuard
+(backend/src/auth/jwt-auth.guard.ts, plain CanActivate, no passport, didnt need the extra fuckery)
+that reads the access_token cookie and verifies it with the same JwtService login already signs
+with. POST /api/posts is now @UseGuards(JwtAuthGuard) and takes the author from the verified token
+(req.user.sub).
+theres no authorId field in the request anymore it doesnt just go unused, it
+doesnt exist, sending one gets the whole request 400d by the whitelist. also added GET /auth/me
+(whoami) and POST /auth/logout (clears the cookie).
+
+also: backend/.env never existed (idk if you had it in .gitignore or not) and docker-compose needs it (JWT_SECRET lives there) so JwtModule
+was straight up signing tokens with an undefined secret and docker-compose up couldnt even boot. (as i said it maybe my fault)
+made backend/.env locally and backend/.env.example so its obvious what var it needs. both gitignored (will send to dc)
+same as root .env.
+
+endpoints so far: POST /api/auth/register, POST /api/auth/login, POST /api/auth/logout,
+GET /api/auth/me, POST /api/posts (logged in only), GET /api/posts (public).
+
+known gaps, still open:
+() no automated test suite (npm run test:e2e is broken locally + still the untouched nest default
+   spec). we have scripts/test-api.sh instead for now (see how to use below) still not the same thing
+() likes, comments
+() useFeed.ts is still fully mock data doesnt call our api yet
+
+-----------------------
+how to use scripts/test-api.sh
+
+what it is: a gepetto made bash script that runs ~20 curl checks that i waas doing by hand(register, login,
+auth guard, post validation, pii leak check, logout) against the real running stack and tells you
+pass/fail for each one. NOT the same as backend/test/app.e2e-spec.ts (thats jest, still just nests
+untouched default template right now) this is just a small test we can run by hand before
+trusting a change and see if anything is super broken
+
+1. start the stack if its not already up
+     docker-compose up --build -d
+   wait til the backend logs say "Nest application successfully started"
+
+2. run the script from repo root, either:
+     make test-api
+   or directly:
+     ./scripts/test-api.sh
+
+3. read the output one line per check:
+     PASS  <name>           -> thats one fine
+     FAIL  <name> (...)     -> tells you what status it expected vs got, plus the response body
+   last line is a total, eg "20 passed, 0 failed"
+
+4. exit code: 0 = everything passed, 1 = something failed (or the stack wasnt even reachable, itll
+   tell you to run docker compose up --build -d if so)
+
+5. safe to run over and over, it makes a fresh random username/email every run (timestamp based) so
+   it never collides with old test data, no cleanup needed between runs
+
+6. it goes thru caddy at https://localhost/api by default (self signed cert so it uses curl -k). you
+   CAN point it at the bare backend instead with BASE_URL=http://localhost:3000/api ./scripts/test-api.sh
+   but the login cookie is secure:true, only sent back over a real https connection, so the me/posts
+   checks that rely on the cookie will wrongly fail over plain http - just use caddy
+
+7. if you change something in posts or auth and this goes red, thats the point of it, read which
+   check failed and the printed body, it usually tells you exactly what broke
+
+how to test it in browser (i dont do this bs cuz lazy i just run script):
+1. docker-compose up --build -d, wait for "Nest application successfully started"
+2. open http://localhost:5173
+3. to actually poke the real backend use a rest client (postman, insomnia,
+   vs codes REST Client ext), make sure it saves/sends cookies:
+   - POST https://localhost/api/auth/register  {username, email, password}
+   - POST https://localhost/api/auth/login  same shape, this is the one that sets the cookie
+   - GET https://localhost/api/auth/me  should show your user back
+   - POST https://localhost/api/posts  just {"content": "hi"}, no authorId field anymore, comes
+     back with your username as the author automatically
+   - GET https://localhost/api/posts  should show it in the list
+   - clear your clients cookies and try /me or POST /posts again, should 401 both times

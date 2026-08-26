@@ -14,7 +14,7 @@ import { AuthController } from './auth.controller';
 		}),
 	],
 	controllers: [AuthController],
-	providers: [AuthService], //makes dependency injection aka nestjs will construct and hand it to whatever asks for it 
-	exports: [AuthService],
+	providers: [AuthService], //makes dependency injection aka nestjs will construct and hand it to whatever asks for it
+	exports: [AuthService, JwtModule], //JwtModule exported so JwtAuthGuard (used outside this module, eg in posts) can get a JwtService
 })
 export class AuthModule {}
