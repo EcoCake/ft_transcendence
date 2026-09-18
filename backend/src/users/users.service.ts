@@ -34,7 +34,17 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException('user not found');
     }
-    Object.assign(user, updateData); //copies every field from updData onto user (overwrites)
+
+    const cleanedData: Partial<User> = {};
+
+    for (const key in updateData) 
+    {
+      if (updateData[key] !== undefined) {
+        cleanedData[key] = updateData[key];
+      }
+    }
+
+    Object.assign(user, cleanedData); //copies every field from cleanData onto user (overwrites)
     return this.usersRepository.save(user);
   }
 }

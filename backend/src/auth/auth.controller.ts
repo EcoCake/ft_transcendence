@@ -6,6 +6,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import type { RequestWithUser } from './jwt-auth.guard';
+import { UpdateProfileDto } from '../users/dto/update-profile.dto';
 
 //shared between login (sets it) and logout (clears it), same options both times so the
 //browser actually recognizes its the same cookie and overwrites/expires it correctly
@@ -56,8 +57,8 @@ export class AuthController {
 	}
 
 	@UseGuards(JwtAuthGuard)
-	@Patch('me')
+	@Patch('me') //patch = partial update
 	async updateMe(@Body() dto: UpdateProfileDto, @Req() req: RequestWithUser) {
-		return this.usersService.update(req.user.sub, dto);
+		return this.usersService.updateProf(req.user.sub, dto);
 	}	
 }
