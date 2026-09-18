@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common'; //makes injectable decorator available
+import { Injectable, NotFoundException } from '@nestjs/common'; //makes injectable decorator available
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './user.entity';
+import { NotFoundError } from 'rxjs';
 
 @Injectable() //injectable means class can be injected into other classes (for controller and authsrvice)
 export class UsersService {
@@ -23,6 +24,17 @@ export class UsersService {
       userData.email = userData.email.toLowerCase().trim();
     }
     const user = this.usersRepository.create(userData); //creates user, next line saves in db and returns saved row with autogenereated fields filled
+    return this.usersRepository.save(user);
+  }
+  
+  //makes profile update parts without wiping other parts (pfp,banner,bio,dplay name)
+  async updateProf(userId: string, updateData: Partial<User>): Promise<User> 
+  {
+    const user = await this.usersRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('user not found');
+    }
+    Object.assign(user, updateData); //copies every field from updData onto user (overwrites)
     return this.usersRepository.save(user);
   }
 }

@@ -9,6 +9,7 @@ import { UsersService } from '../users/users.service';
 export interface PublicUser {
 	id: string;
 	username: string;
+	displayName: string;
 	avatar?: string;
 }
 
@@ -45,6 +46,7 @@ export class ReblogsService {
 		return {
 			id: user.id,
 			username: user.username,
+			displayName: user.displayName ?? undefined,
 			avatar: user.avatarUrl ?? undefined,
 		};
 	}

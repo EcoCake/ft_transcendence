@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Res, Req, UseGuards } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
+import { Controller, Post, Get, Body, Res, Req, UseGuards, Patch } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
 import type { Response } from 'express'; //res to manip http response instead of letting nest do it, response to see methods/properties
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
@@ -54,4 +54,10 @@ export class AuthController {
 	async me(@Req() req: RequestWithUser) {
 		return this.usersService.findById(req.user.sub); //fresh from db, not just whats in the token, so role/etc cant go stale
 	}
+
+	@UseGuards(JwtAuthGuard)
+	@Patch('me')
+	async updateMe(@Body() dto: UpdateProfileDto, @Req() req: RequestWithUser) {
+		return this.usersService.update(req.user.sub, dto);
+	}	
 }

@@ -9,6 +9,7 @@ import { User } from '../users/user.entity';
 export interface PublicUser {
 	id: string;
 	username: string;
+	displayName: string;
 	avatar?: string;
 }
 
@@ -24,6 +25,7 @@ export class FollowsService {
 		return {
 			id: user.id,
 			username: user.username,
+			displayName: user.displayName ?? undefined,
 			avatar: user.avatarUrl ?? undefined,
 		};
 	}

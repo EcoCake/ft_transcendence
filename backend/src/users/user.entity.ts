@@ -55,4 +55,10 @@ export class User {
 
   @UpdateDateColumn()
   updatedAt: Date;
+
+  @Column({ nullable: true })
+  displayName: string;
+
+  @Column({ nullable: true })
+  bannerUrl: string;
 }
