@@ -47,6 +47,7 @@ export class User {
   @Column({ default: false })
   twoFactorEnabled: boolean;
 
+  @Exclude()
   @Column({ nullable: true })
   twoFactorSecret: string;
 

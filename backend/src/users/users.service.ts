@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common'; //makes injectab
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './user.entity';
-import { NotFoundError } from 'rxjs';
 
 @Injectable() //injectable means class can be injected into other classes (for controller and authsrvice)
 export class UsersService {

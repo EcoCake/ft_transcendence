@@ -7,7 +7,7 @@ export class RegisterDto {
   @MaxLength(20)
   username: string;
 
-  @Transform(({ value }) => value?.toLowerCase().trim()) // ?. is optional chaning so it only calls tolower if val isnt null/undef
+  @Transform(({ value }) => value?.toLowerCase()?.trim()) // ?. is optional chaning so it only calls tolower if val isnt null/undef
   @IsEmail()
   email: string;
 
