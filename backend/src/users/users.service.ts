@@ -46,4 +46,12 @@ export class UsersService {
     Object.assign(user, cleanedData); //copies every field from cleanData onto user (overwrites)
     return this.usersRepository.save(user);
   }
+
+  async saveTwoFactorSecret(userId: string, secret: string): Promise<void> {
+    await this.usersRepository.update(userId, { twoFactorSecret: secret });
+  }
+
+  async enableTwoFactor(userId: string): Promise<void> {
+    await this.usersRepository.update(userId, { twoFactorEnabled:true });
+  }
 }

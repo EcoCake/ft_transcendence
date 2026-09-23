@@ -61,4 +61,12 @@ export class AuthController {
 	async updateMe(@Body() dto: UpdateProfileDto, @Req() req: RequestWithUser) {
 		return this.usersService.updateProf(req.user.sub, dto);
 	}	
+
+	@UseGuards(JwtAuthGuard)
+	@Post('2fa/setup')
+	async setupTwoFactor(@Req() req: RequestWithUser) {
+		const { secret, qrCodeDataUrl } = await this.authService.generateTwoFactorSecret(req.user.email);
+		await this.usersService.saveTwoFactorSecret(req.user.sub, secret);
+		return { qrCodeDataUrl };
+	}
 }
