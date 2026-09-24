@@ -1,7 +1,9 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException, BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs'; //diff writing cuz we bcrypt doesnt export named things, import whole library
 import { UsersService } from '../users/users.service';
+import { authenticator } from 'otplib';
+import * as QRCode from 'qrcode';
 
 @Injectable()
 export class AuthService {
@@ -53,5 +55,29 @@ export class AuthService {
 
     return { access_token: token };
   }
+
+  async generateTwoFactorSecret(email: string) {
+    const secret = authenticator.generateSecret();
+    const otpauthUrl = authenticator.keyuri(email, 'Transendence', secret); //keyuri creates the actual link that u find via qrcode & set name to transendence for now
+    const qrCodeDataUrl = await QRCode.toDataURL(otpauthUrl); //makes qrcode w the link
+    return { secret, qrCodeDataUrl };
+  }
+
+  async verifyAndEnableTwoFactor(userId: string, code: string) {
+  const user = await this.usersService.findById(userId);
+
+  if (!user || !user.twoFactorSecret) {
+    throw new BadRequestException('2FA setup not started');
+  }
+
+  const isValid = authenticator.check(code, user.twoFactorSecret);
+
+  if (!isValid) {
+    throw new UnauthorizedException('invalid 2FA code');
+  }
+
+  await this.usersService.enableTwoFactor(userId);
+  return { message: '2FA enabled' };
+}
 }
 

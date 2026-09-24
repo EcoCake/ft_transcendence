@@ -11,7 +11,7 @@ import { User } from '../users/user.entity';
 //posters email (and anything else on we have in the entity) to anyone logged in or not.
 //shape matches frontend/src/types/post.ts PostAuthor (name/avatar not name/avatarUrl) so
 //useFeed.ts can consume this directly once its wired up. User has no separate display
-//name field yet so name just reuses username for now, CHANGE IT IF ANYTHING CHANGES
+
 export interface PublicAuthor {
   id: string;
   name: string;
@@ -32,7 +32,7 @@ export class PostsService {
   private toPublicAuthor(user: User): PublicAuthor {
     return {
       id: user.id,
-      name: user.username,
+      name: user.displayName ?? user.username,
       username: user.username,
       avatar: user.avatarUrl ?? undefined,
       isOnline: user.isOnline,

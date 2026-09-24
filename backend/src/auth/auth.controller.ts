@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Res, Req, UseGuards } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
+import { Controller, Post, Get, Body, Res, Req, UseGuards, Patch } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
 import type { Response } from 'express'; //res to manip http response instead of letting nest do it, response to see methods/properties
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
@@ -6,6 +6,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import type { RequestWithUser } from './jwt-auth.guard';
+import { UpdateProfileDto } from '../users/dto/update-profile.dto';
 
 //shared between login (sets it) and logout (clears it), same options both times so the
 //browser actually recognizes its the same cookie and overwrites/expires it correctly
@@ -53,5 +54,19 @@ export class AuthController {
 	@Get('me')
 	async me(@Req() req: RequestWithUser) {
 		return this.usersService.findById(req.user.sub); //fresh from db, not just whats in the token, so role/etc cant go stale
+	}
+
+	@UseGuards(JwtAuthGuard)
+	@Patch('me') //patch = partial update
+	async updateMe(@Body() dto: UpdateProfileDto, @Req() req: RequestWithUser) {
+		return this.usersService.updateProf(req.user.sub, dto);
+	}	
+
+	@UseGuards(JwtAuthGuard)
+	@Post('2fa/setup')
+	async setupTwoFactor(@Req() req: RequestWithUser) {
+		const { secret, qrCodeDataUrl } = await this.authService.generateTwoFactorSecret(req.user.email);
+		await this.usersService.saveTwoFactorSecret(req.user.sub, secret);
+		return { qrCodeDataUrl };
 	}
 }

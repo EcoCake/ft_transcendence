@@ -5,6 +5,8 @@ import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { PostsModule } from './posts/posts.module';
+import { FollowsModule } from './follows/follows.module';
+import { ReblogsModule } from './reblogs/reblogs.module';
 
 @Module({
   imports: [
@@ -17,6 +19,8 @@ import { PostsModule } from './posts/posts.module';
     UsersModule,
     AuthModule,
     PostsModule,
+    FollowsModule,
+    ReblogsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

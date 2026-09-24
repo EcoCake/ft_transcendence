@@ -47,6 +47,7 @@ export class User {
   @Column({ default: false })
   twoFactorEnabled: boolean;
 
+  @Exclude()
   @Column({ nullable: true })
   twoFactorSecret: string;
 
@@ -55,4 +56,10 @@ export class User {
 
   @UpdateDateColumn()
   updatedAt: Date;
+
+  @Column({ nullable: true })
+  displayName: string;
+
+  @Column({ nullable: true })
+  bannerUrl: string;
 }

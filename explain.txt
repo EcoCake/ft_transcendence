@@ -192,3 +192,10 @@ how to test it in browser (i dont do this bs cuz lazy i just run script):
      back with your username as the author automatically
    - GET https://localhost/api/posts  should show it in the list
    - clear your clients cookies and try /me or POST /posts again, should 401 both times
+
+
+2FA - TOTP aka time-based one-time password
+at setup the server makes a random secret and shares it with auth app like google authenticator by qrcode
+after that app and server both create a 6digit code from the secret and the current 30sec time window, then hash it
+-> both sides produce same code since same base for it given, lateron user uses code from app and server checks it and recalcs to verify
+only done once and code changes every 30sec so v secure

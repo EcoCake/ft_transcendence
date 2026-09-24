@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common'; //makes injectable decorator available
+import { Injectable, NotFoundException } from '@nestjs/common'; //makes injectable decorator available
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './user.entity';
@@ -24,5 +24,34 @@ export class UsersService {
     }
     const user = this.usersRepository.create(userData); //creates user, next line saves in db and returns saved row with autogenereated fields filled
     return this.usersRepository.save(user);
+  }
+  
+  //makes profile update parts without wiping other parts (pfp,banner,bio,dplay name)
+  async updateProf(userId: string, updateData: Partial<User>): Promise<User> 
+  {
+    const user = await this.usersRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('user not found');
+    }
+
+    const cleanedData: Partial<User> = {};
+
+    for (const key in updateData) 
+    {
+      if (updateData[key] !== undefined) {
+        cleanedData[key] = updateData[key];
+      }
+    }
+
+    Object.assign(user, cleanedData); //copies every field from cleanData onto user (overwrites)
+    return this.usersRepository.save(user);
+  }
+
+  async saveTwoFactorSecret(userId: string, secret: string): Promise<void> {
+    await this.usersRepository.update(userId, { twoFactorSecret: secret });
+  }
+
+  async enableTwoFactor(userId: string): Promise<void> {
+    await this.usersRepository.update(userId, { twoFactorEnabled:true });
   }
 }
