@@ -4,6 +4,8 @@ import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { Login2faDto } from './dto/login2fa.dto';
+import { Verify2faDto } from './dto/verify2fa.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import type { RequestWithUser } from './jwt-auth.guard';
 import { UpdateProfileDto } from '../users/dto/update-profile.dto';
@@ -32,13 +34,29 @@ export class AuthController {
 		return user;
 	}
 
-	@Post('login')
+	@Post('login')//either accesstoken if login succeeded else if 2fa code not entered yet temptoken
 	async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) { //PASSTHRU important, w/o nest expects me to handle ret fully, w it i can do extra things (like cookie) but it handles gettin ret and turning that into json
-		const { access_token } = await this.authService.login(dto.email, dto.password);
+		const result = await this.authService.login(dto.email, dto.password);
+
+		if ('tempToken' in result) {
+			return { twoFactorRequired: true, tempToken: result.tempToken };
+		}
+
+		res.cookie('access_token', result.access_token, {
+			...ACCESS_TOKEN_COOKIE_OPTIONS,
+			maxAge: 3600000, // 1 hour, matches JWT expiresIn in authmod
+		});
+
+		return { message: 'Login successful' };
+	}
+
+	@Post('2fa/login')
+	async loginWithTwoFactor(@Body() dto: Login2faDto, @Res({ passthrough: true }) res: Response) {
+		const { access_token } = await this.authService.loginWithTwoFactor(dto.tempToken, dto.code); //jwt payload
 
 		res.cookie('access_token', access_token, {
 			...ACCESS_TOKEN_COOKIE_OPTIONS,
-			maxAge: 3600000, // 1 hour, matches JWT expiresIn in authmod
+			maxAge: 3600000,
 		});
 
 		return { message: 'Login successful' };
@@ -69,4 +87,10 @@ export class AuthController {
 		await this.usersService.saveTwoFactorSecret(req.user.sub, secret);
 		return { qrCodeDataUrl };
 	}
+
+	@UseGuards(JwtAuthGuard)
+	@Post('2fa/verify')
+	async verifyTwoFactor(@Body() dto: Verify2faDto, @Req() req: RequestWithUser) {
+		return this.authService.verifyAndEnableTwoFactor(req.user.sub, dto.code);
+}
 }
