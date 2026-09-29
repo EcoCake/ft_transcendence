@@ -81,12 +81,17 @@ export class AuthService {
       throw new UnauthorizedException('invalid 2FA session');
     }
 
+    if (code == user.lastUsed2FACode) {
+      throw new UnauthorizedException('code already used');
+    }
+
     const isValid = authenticator.check(code, user.twoFactorSecret); //recomputes and checks db vs code like in verify
 
     if (!isValid) {
       throw new UnauthorizedException('invalid 2FA code');
     }
 
+    await this.usersService.setLastUsed2FACode(user.id, code);
     const jwtPayload = { sub: user.id, email: user.email, role: user.role };
     return { access_token: this.jwtService.sign(jwtPayload) };
   }
@@ -105,12 +110,17 @@ export class AuthService {
       throw new BadRequestException('2FA setup not started');
     }
 
+    if (code == user.lastUsed2FACode) {
+      throw new UnauthorizedException('code already used');
+    }
+
     const isValid = authenticator.check(code, user.twoFactorSecret); //true or false, checks db vs code from phone
 
     if (!isValid) {
       throw new UnauthorizedException('invalid 2FA code');
     }
 
+    await this.usersService.setLastUsed2FACode(userId, code);
     await this.usersService.enableTwoFactor(userId);
     return { message: '2FA enabled' };
   }

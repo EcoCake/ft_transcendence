@@ -51,6 +51,10 @@ export class User {
   @Column({ nullable: true })
   twoFactorSecret: string;
 
+  @Exclude()
+  @Column({ nullable: true })
+  lastUsed2FACode: string;
+
   @CreateDateColumn()
   createdAt: Date;
 

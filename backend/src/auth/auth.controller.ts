@@ -9,6 +9,7 @@ import { Verify2faDto } from './dto/verify2fa.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import type { RequestWithUser } from './jwt-auth.guard';
 import { UpdateProfileDto } from '../users/dto/update-profile.dto';
+import { Throttle } from '@nestjs/throttler';
 
 //shared between login (sets it) and logout (clears it), same options both times so the
 //browser actually recognizes its the same cookie and overwrites/expires it correctly
@@ -50,6 +51,7 @@ export class AuthController {
 		return { message: 'Login successful' };
 	}
 
+	@Throttle({ default: { limit: 5, ttl: 60000 } })
 	@Post('2fa/login')
 	async loginWithTwoFactor(@Body() dto: Login2faDto, @Res({ passthrough: true }) res: Response) {
 		const { access_token } = await this.authService.loginWithTwoFactor(dto.tempToken, dto.code); //jwt payload
@@ -89,8 +91,10 @@ export class AuthController {
 	}
 
 	@UseGuards(JwtAuthGuard)
+	@Throttle({ default: { limit: 5, ttl: 60000 } })
 	@Post('2fa/verify')
 	async verifyTwoFactor(@Body() dto: Verify2faDto, @Req() req: RequestWithUser) {
 		return this.authService.verifyAndEnableTwoFactor(req.user.sub, dto.code);
-}
+	}
+
 }

@@ -54,4 +54,8 @@ export class UsersService {
   async enableTwoFactor(userId: string): Promise<void> {
     await this.usersRepository.update(userId, { twoFactorEnabled:true });
   }
+
+  async setLastUsed2FACode(userId: string, code: string): Promise<void> {
+    await this.usersRepository.update(userId, { lastUsed2FACode: code });
+  }
 }
