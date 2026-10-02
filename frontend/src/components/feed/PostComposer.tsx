@@ -34,6 +34,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [attribution, setAttribution] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -115,14 +116,22 @@ export const PostComposer: React.FC<PostComposerProps> = ({
     setTags(tags.filter((t) => t !== tagToRemove));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValid) return;
+    if (!isValid || isSubmitting) return;
 
-    onPostCreate(content.trim(), tags, imagePreview || undefined, postType, {
-      linkUrl: linkUrl.trim() || undefined,
-      quoteAttribution: attribution.trim() || undefined,
-    });
+    setIsSubmitting(true);
+    try {
+      await onPostCreate(content.trim(), tags, imagePreview || undefined, postType, {
+        linkUrl: linkUrl.trim() || undefined,
+        quoteAttribution: attribution.trim() || undefined,
+      });
+    } catch {
+      //useFeed already surfaces the error as a toast, just keep the draft
+      return;
+    } finally {
+      setIsSubmitting(false);
+    }
 
     //reset state
     setContent('');
@@ -203,14 +212,14 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               <div className="relative inline-block max-w-full group">
                 <img
                   src={imagePreview}
-                  alt="Attachment preview"
+                  alt={t('composer.previewAlt', 'Attachment preview')}
                   className="max-h-56 w-auto rounded-xl border border-brand-muted/20 object-cover"
                 />
                 <button
                   type="button"
                   onClick={handleRemoveImage}
                   className="absolute top-2 right-2 bg-slate-900/80 hover:bg-rose-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold transition-colors shadow-md"
-                  title="Remove image"
+                  title={t('composer.removeImage', 'Remove image')}
                 >
                   ✕
                 </button>
@@ -225,7 +234,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                     type="button"
                     onClick={() => handleRemoveTag(tag)}
                     className="group focus:outline-none max-w-[160px]"
-                    title="Click to remove tag"
+                    title={t('composer.removeTag', 'Click to remove tag')}
                   >
                     <Badge
                       variant="primary"
@@ -255,7 +264,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="text-brand-muted hover:text-brand-text p-1.5 rounded-lg hover:bg-brand-surface/60 transition-colors flex items-center gap-1 text-xs font-semibold shrink-0"
-              title="Attach image"
+              title={t('composer.attachImage', 'Attach image')}
             >
               <span>🖼️</span>
               <span className="hidden sm:inline">
@@ -303,7 +312,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               type="submit"
               variant="primary"
               size="sm"
-              disabled={!isValid}
+              disabled={!isValid || isSubmitting}
             >
               {t('composer.post', 'Post')}
             </Button>

@@ -1,7 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 export const Footer: React.FC = () => {
+  const { t } = useTranslation();
+
   //fixed instead of sitting at the end of the page the feed scrolls
   //infinitely so theres no natural "bottom of page" to find these links at
   return (
@@ -10,18 +13,18 @@ export const Footer: React.FC = () => {
         <div className="hidden sm:block truncate">
           © 2026 <span className="font-bold text-brand-text">ft_transcendence</span>
         </div>
-        <nav aria-label="Footer Navigation" className="flex gap-4 sm:gap-6 mx-auto sm:mx-0">
+        <nav aria-label={t('footer.navLabel', 'Footer navigation')} className="flex gap-4 sm:gap-6 mx-auto sm:mx-0">
           <Link
             to="/privacy"
             className="hover:text-brand-text transition-colors duration-150 underline-offset-4 hover:underline"
           >
-            Privacy Policy
+            {t('footer.privacy', 'Privacy Policy')}
           </Link>
           <Link
             to="/terms"
             className="hover:text-brand-text transition-colors duration-150 underline-offset-4 hover:underline"
           >
-            Terms of Service
+            {t('footer.terms', 'Terms of Service')}
           </Link>
         </nav>
       </div>

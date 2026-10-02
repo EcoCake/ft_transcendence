@@ -2,16 +2,32 @@
 "nav": {
 "feed": "Лента",
 "profile": "Мой профиль",
-"settings": "Настройки"
+"settings": "Настройки",
+"filterTags": "#Теги",
+"filterUsers": "@Люди",
+"searchTags": "Поиск #тегов...",
+"searchUsers": "Поиск @пользователей..."
 },
-"auth":{
+"auth": {
 "welcome": "Добро пожаловать",
 "login": "Войти",
 "logout": "Выйти",
 "language": "Язык",
 "enable2FA": "Включить двухфакторную аутентификацию",
 "save": "Сохранить",
-"savedSuccess": "Настройки успешно сохранены!"
+"savedSuccess": "Настройки успешно сохранены!",
+"loginTitle": "С возвращением",
+"registerTitle": "Создать аккаунт",
+"twoFactorTitle": "Двухфакторная проверка",
+"code": "Код аутентификатора",
+"username": "Имя пользователя",
+"email": "Эл. почта",
+"password": "Пароль",
+"register": "Зарегистрироваться",
+"verify": "Подтвердить",
+"noAccount": "Нет аккаунта? Зарегистрируйтесь",
+"haveAccount": "Уже есть аккаунт? Войти",
+"backToLogin": "Назад ко входу"
 },
 "composer": {
 "placeholder": "О чем вы думаете?",
@@ -34,7 +50,13 @@
 "photo": "Новый пост с фото",
 "link": "Новый пост со ссылкой",
 "quote": "Новая цитата"
-}
+},
+"linkUrlInvalid": "Введите корректную ссылку http(s)",
+"attachImage": "Прикрепить изображение",
+"previewAlt": "Предпросмотр вложения",
+"removeImage": "Удалить изображение",
+"removeTag": "Нажмите, чтобы удалить тег",
+"uploadUnsupported": "Загрузка изображений пока не поддерживается"
 },
 "feed": {
 "noPosts": "Посты не найдены.",
@@ -44,19 +66,67 @@
 "deletePost": "Удалить запись",
 "deleteComment": "Удалить комментарий",
 "reblogPost": "Репост",
-"justNow": "Только что"
+"justNow": "Только что",
+"attachmentAlt": "Вложение к посту",
+"empty": "Постов пока нет! Опубликуйте первый.",
+"noResults": "Посты по запросу «{{query}}» не найдены"
 },
 "settings": {
 "languageTitle": "ЯЗЫК",
 "languageSubtitle": "Выбор языка интерфейса",
 "securityTitle": "БЕЗОПАСНОСТЬ",
 "securityDescription": "Настройки двухфакторной аутентификации",
-"enable2FA": "Включить 2FA"
+"enable2FA": "Включить 2FA",
+"scanQr": "Отсканируйте этот QR-код в приложении-аутентификаторе и введите 6-значный код.",
+"qrAlt": "QR-код 2FA",
+"disable2FAPrompt": "Введите код из приложения-аутентификатора, чтобы отключить 2FA.",
+"cancel": "Отмена",
+"disable2FA": "Отключить 2FA",
+"verify2FA": "Подтвердить и включить",
+"bio": "О себе",
+"displayName": "Отображаемое имя",
+"profileDescription": "Как вас видят другие",
+"profileTitle": "ПРОФИЛЬ",
+"saveError": "Не удалось сохранить изменения"
 },
 "quickActions": {
 "title": "БЫСТРЫЕ ДЕЙСТВИЯ",
 "description": "Быстрые действия аккаунта",
 "save": "Сохранить",
 "logout": "Выйти"
+},
+"common": {
+"close": "Закрыть",
+"genericError": "Что-то пошло не так"
+},
+"footer": {
+"navLabel": "Навигация в подвале",
+"privacy": "Политика конфиденциальности",
+"terms": "Условия использования"
+},
+"profile": {
+"addBanner": "Наведите, чтобы добавить баннер",
+"addBio": "Нажмите, чтобы добавить описание.",
+"bannerAlt": "Баннер профиля",
+"bioSaveError": "Не удалось сохранить описание",
+"follow": "Подписаться",
+"followers": "подписчики",
+"following": "подписки",
+"noPosts": "Постов пока нет!",
+"noReblogs": "Реблогов пока нет!",
+"online": "В сети",
+"postsTab": "Посты ({{count}})",
+"reblogsTab": "Реблоги ({{count}})",
+"unfollow": "Отписаться",
+"uploadAvatar": "Загрузить фото профиля",
+"uploadBanner": "Загрузить баннер",
+"followers_one": "подписчик",
+"followers_few": "подписчика",
+"followers_many": "подписчиков",
+"followers_other": "подписчика",
+"following_one": "подписка",
+"following_few": "подписки",
+"following_many": "подписок",
+"following_other": "подписки"
 }
 }

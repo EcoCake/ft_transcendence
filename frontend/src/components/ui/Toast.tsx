@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 
 interface ToastProps {
   message: string;
@@ -15,6 +16,7 @@ export const Toast: React.FC<ToastProps> = ({
   onClose,
   duration = 3000,
 }) => {
+  const { t } = useTranslation();
   const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export const Toast: React.FC<ToastProps> = ({
         <button
           onClick={onClose}
           className="hover:opacity-75 font-bold text-xs shrink-0"
-          aria-label="Close Toast"
+          aria-label={t('common.close', 'Close')}
         >
           ✕
         </button>

@@ -28,14 +28,16 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const handlePostCreate: CreatePostHandler = (
+  //only close once the post actually saved, a rejection propagates back to
+  //the composer so the modal stays open with the draft intact
+  const handlePostCreate: CreatePostHandler = async (
     content,
     tags,
     imageUrl,
     type,
     extra
   ) => {
-    onPostCreate(content, tags, imageUrl, type, extra);
+    await onPostCreate(content, tags, imageUrl, type, extra);
     onClose();
   };
 

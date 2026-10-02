@@ -2,16 +2,32 @@
   "nav": {
     "feed": "Feed",
     "profile": "Mein Profil",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "filterTags": "#Tags",
+    "filterUsers": "@Nutzer",
+    "searchTags": "#Tags suchen...",
+    "searchUsers": "@Nutzer suchen..."
   },
-  "auth":{
-  "welcome": "Willkommen zurück",
-  "login": "Anmelden",
-  "logout": "Abmelden",
-  "language": "Sprache",
-  "enable2FA": "2FA-Verifizierung aktivieren",
-  "save": "Einstellungen speichern",
-  "savedSuccess": "Einstellungen erfolgreich gespeichert!"
+  "auth": {
+    "welcome": "Willkommen zurück",
+    "login": "Anmelden",
+    "logout": "Abmelden",
+    "language": "Sprache",
+    "enable2FA": "2FA-Verifizierung aktivieren",
+    "save": "Einstellungen speichern",
+    "savedSuccess": "Einstellungen erfolgreich gespeichert!",
+    "loginTitle": "Willkommen zurück",
+    "registerTitle": "Konto erstellen",
+    "twoFactorTitle": "Zwei-Faktor-Bestätigung",
+    "code": "Authenticator-Code",
+    "username": "Benutzername",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "register": "Registrieren",
+    "verify": "Bestätigen",
+    "noAccount": "Noch kein Konto? Registrieren",
+    "haveAccount": "Schon ein Konto? Anmelden",
+    "backToLogin": "Zurück zur Anmeldung"
   },
   "composer": {
     "placeholder": "Was geht dir durch den Kopf?",
@@ -34,7 +50,13 @@
       "photo": "Neuer Fotobeitrag",
       "link": "Neuer Link-Beitrag",
       "quote": "Neues Zitat"
-    }
+    },
+    "linkUrlInvalid": "Gib einen gültigen http(s)-Link ein",
+    "attachImage": "Bild anhängen",
+    "previewAlt": "Vorschau des Anhangs",
+    "removeImage": "Bild entfernen",
+    "removeTag": "Klicken, um Tag zu entfernen",
+    "uploadUnsupported": "Bild-Uploads werden noch nicht unterstützt"
   },
   "feed": {
     "noPosts": "Keine Beiträge gefunden.",
@@ -44,19 +66,63 @@
     "deletePost": "Beitrag löschen",
     "deleteComment": "Kommentar löschen",
     "reblogPost": "Beitrag rebloggen",
-    "justNow": "Gerade eben"
+    "justNow": "Gerade eben",
+    "attachmentAlt": "Beitragsanhang",
+    "empty": "Noch keine Beiträge! Schreib den ersten.",
+    "noResults": "Keine Beiträge zu „{{query}}“ gefunden"
   },
   "settings": {
     "languageTitle": "SPRACHE",
     "languageSubtitle": "App-Sprache wählen",
     "securityTitle": "SICHERHEIT",
     "securityDescription": "Einstellungen zur Zwei-Faktor-Authentifizierung",
-    "enable2FA": "2FA-Verifizierung aktivieren"
+    "enable2FA": "2FA-Verifizierung aktivieren",
+    "scanQr": "Scanne diesen QR-Code mit deiner Authenticator-App und gib dann den 6-stelligen Code ein.",
+    "qrAlt": "2FA-QR-Code",
+    "disable2FAPrompt": "Gib einen Code aus deiner Authenticator-App ein, um 2FA zu deaktivieren.",
+    "cancel": "Abbrechen",
+    "disable2FA": "2FA deaktivieren",
+    "verify2FA": "Bestätigen & aktivieren",
+    "bio": "Bio",
+    "displayName": "Anzeigename",
+    "profileDescription": "Wie andere dich sehen",
+    "profileTitle": "PROFIL",
+    "saveError": "Änderungen konnten nicht gespeichert werden"
   },
   "quickActions": {
     "title": "SCHNELLZUGRIFF",
     "description": "Schnellzugriff",
     "save": "Speichern",
     "logout": "Abmelden"
+  },
+  "common": {
+    "close": "Schließen",
+    "genericError": "Etwas ist schiefgelaufen"
+  },
+  "footer": {
+    "navLabel": "Fußzeilennavigation",
+    "privacy": "Datenschutz",
+    "terms": "Nutzungsbedingungen"
+  },
+  "profile": {
+    "addBanner": "Hover, um ein Banner hinzuzufügen",
+    "addBio": "Hier klicken, um eine Bio hinzuzufügen.",
+    "bannerAlt": "Profilbanner",
+    "bioSaveError": "Bio konnte nicht gespeichert werden",
+    "follow": "Folgen",
+    "followers": "Follower",
+    "following": "folgt",
+    "noPosts": "Noch keine Beiträge!",
+    "noReblogs": "Noch keine Reblogs!",
+    "online": "Online",
+    "postsTab": "Beiträge ({{count}})",
+    "reblogsTab": "Reblogs ({{count}})",
+    "unfollow": "Entfolgen",
+    "uploadAvatar": "Profilbild hochladen",
+    "uploadBanner": "Banner hochladen",
+    "followers_one": "Follower",
+    "followers_other": "Follower",
+    "following_one": "folgt",
+    "following_other": "folgt"
   }
 }

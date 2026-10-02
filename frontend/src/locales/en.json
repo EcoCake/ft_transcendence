@@ -2,17 +2,33 @@
   "nav": {
     "feed": "Feed",
     "profile": "My Profile",
-    "settings": "Settings"
+    "settings": "Settings",
+    "filterTags": "#Tags",
+    "filterUsers": "@Users",
+    "searchTags": "Search #tags...",
+    "searchUsers": "Search @users..."
   },
-  "auth":{
-  "welcome": "Welcome back",
-  "login": "Log In",
-  "logout": "Log Out",
-  "language": "Language",
-  "enable2FA": "Enable 2FA Verification",
-  "save": "Save Settings",
-  "savedSuccess": "Settings saved successfully!"
- },
+  "auth": {
+    "welcome": "Welcome back",
+    "login": "Log In",
+    "logout": "Log Out",
+    "language": "Language",
+    "enable2FA": "Enable 2FA Verification",
+    "save": "Save Settings",
+    "savedSuccess": "Settings saved successfully!",
+    "loginTitle": "Welcome back",
+    "registerTitle": "Create an account",
+    "twoFactorTitle": "Two-factor verification",
+    "code": "Authenticator code",
+    "username": "Username",
+    "email": "Email",
+    "password": "Password",
+    "register": "Sign up",
+    "verify": "Verify",
+    "noAccount": "Don't have an account? Sign up",
+    "haveAccount": "Already have an account? Log in",
+    "backToLogin": "Back to login"
+  },
   "composer": {
     "placeholder": "What's on your mind?",
     "post": "Post",
@@ -34,7 +50,13 @@
       "photo": "New photo post",
       "link": "New link post",
       "quote": "New quote post"
-    }
+    },
+    "linkUrlInvalid": "Enter a valid http(s) link",
+    "attachImage": "Attach image",
+    "previewAlt": "Attachment preview",
+    "removeImage": "Remove image",
+    "removeTag": "Click to remove tag",
+    "uploadUnsupported": "Image uploads are not supported yet"
   },
   "feed": {
     "noPosts": "No posts found.",
@@ -44,19 +66,63 @@
     "deletePost": "Delete post",
     "deleteComment": "Delete comment",
     "reblogPost": "Reblog post",
-    "justNow": "Just now"
+    "justNow": "Just now",
+    "attachmentAlt": "Post attachment",
+    "empty": "No posts yet! Be the first to post something.",
+    "noResults": "No posts found matching \"{{query}}\""
   },
   "settings": {
     "languageTitle": "LANGUAGE",
     "languageSubtitle": "Interface language selection",
     "securityTitle": "SECURITY",
     "securityDescription": "Two-factor authentication preferences",
-    "enable2FA": "Enable 2FA Verification"
+    "enable2FA": "Enable 2FA Verification",
+    "scanQr": "Scan this QR code with your authenticator app, then enter the 6-digit code.",
+    "qrAlt": "2FA QR code",
+    "disable2FAPrompt": "Enter a code from your authenticator app to turn off 2FA.",
+    "cancel": "Cancel",
+    "disable2FA": "Disable 2FA",
+    "verify2FA": "Verify & enable",
+    "bio": "Bio",
+    "displayName": "Display name",
+    "profileDescription": "How you appear to other people",
+    "profileTitle": "PROFILE",
+    "saveError": "Could not save changes"
   },
   "quickActions": {
     "title": "QUICK ACTIONS",
     "description": "Account shortcuts",
     "save": "Save",
     "logout": "Log Out"
+  },
+  "common": {
+    "close": "Close",
+    "genericError": "Something went wrong"
+  },
+  "footer": {
+    "navLabel": "Footer navigation",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service"
+  },
+  "profile": {
+    "addBanner": "Hover to add banner",
+    "addBio": "Click here to add a Bio.",
+    "bannerAlt": "Profile banner",
+    "bioSaveError": "Could not save bio",
+    "follow": "Follow",
+    "followers": "followers",
+    "following": "following",
+    "noPosts": "No posts created yet!",
+    "noReblogs": "No reblogs yet!",
+    "online": "Online",
+    "postsTab": "Posts ({{count}})",
+    "reblogsTab": "Reblogs ({{count}})",
+    "unfollow": "Unfollow",
+    "uploadAvatar": "Upload profile picture",
+    "uploadBanner": "Upload banner photo",
+    "followers_one": "follower",
+    "followers_other": "followers",
+    "following_one": "following",
+    "following_other": "following"
   }
 }
