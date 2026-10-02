@@ -199,3 +199,44 @@ at setup the server makes a random secret and shares it with auth app like googl
 after that app and server both create a 6digit code from the secret and the current 30sec time window, then hash it
 -> both sides produce same code since same base for it given, lateron user uses code from app and server checks it and recalcs to verify
 only done once and code changes every 30sec so v secure
+
+=======================================================================CMDS AND TESTING 2FA==============================
+# 1. Register
+curl -X POST http://localhost:3000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"checktest","email":"checktest@test.com","password":"password123"}'
+
+# 2. Log in, save the cookie
+curl -c cookies.txt -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"checktest@test.com","password":"password123"}'
+
+# 3. Generate the QR code and save it as a viewable HTML page
+curl -s -b cookies.txt -X POST http://localhost:3000/api/auth/2fa/setup \
+  | sed 's/.*"qrCodeDataUrl":"\([^"]*\)".*/<img src="\1">/' > qr.html
+xdg-open qr.html
+
+//to open qrcode: xdg-open qr.html
+//scan it with google authenthicator or similar
+//I ADDED QR.HTML AND COOKIES.TXT TO GITIGNORE
+
+# 4. Confirm setup with the real code (replace 123456, run right away — it changes every 30s)
+curl -b cookies.txt -X POST http://localhost:3000/api/auth/2fa/verify \
+  -H "Content-Type: application/json" \
+  -d '{"code":"123456"}'
+//expected to say 2fa enabled
+
+# 5. From now on, login needs two steps. First: password only
+curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"checktest@test.com","password":"password123"}'
+//copy the tempToken value and put into next step
+
+# 6. Exchange tempToken + a fresh code for the real cookie to finish login
+curl -c cookies.txt -X POST http://localhost:3000/api/auth/2fa/login \
+  -H "Content-Type: application/json" \
+  -d '{"tempToken":"PASTE_TEMP_TOKEN_HERE","code":"123456"}' //replace both
+
+# 7. Confirm you're logged in
+curl -b cookies.txt http://localhost:3000/api/auth/me
+==========================================================================

@@ -50,10 +50,50 @@ export class AuthService {
   async login(email: string, password: string){
     const user = await this.validateUser(email, password);
 
+    if (user.twoFactorEnabled) {
+      const tempToken = this.jwtService.sign(
+        { sub: user.id },
+        { secret: `${process.env.JWT_SECRET}-2fa`, expiresIn: '5m' }, //new secret for temptoken, if same jwtsecret someone can put it into cookie with browser dev tools and bypass 2fa
+      );
+      return { tempToken };
+    }
+
     const payload = { sub: user.id, email: user.email, role: user.role }; //sub = subject
     const token = this.jwtService.sign(payload);
 
     return { access_token: token };
+  }
+
+  async loginWithTwoFactor(tempToken: string, code: string) 
+  {
+    let payload: { sub: string };
+    try {
+      payload = await this.jwtService.verifyAsync(tempToken, { //this payload only to know who logs in
+        secret: `${process.env.JWT_SECRET}-2fa`,
+      });
+    } catch {
+      throw new UnauthorizedException('invalid or expired 2FA session');
+    }
+
+    const user = await this.usersService.findById(payload.sub);
+
+    if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
+      throw new UnauthorizedException('invalid 2FA session');
+    }
+
+    if (code == user.lastUsed2FACode) {
+      throw new UnauthorizedException('code already used');
+    }
+
+    const isValid = authenticator.check(code, user.twoFactorSecret); //recomputes and checks db vs code like in verify
+
+    if (!isValid) {
+      throw new UnauthorizedException('invalid 2FA code');
+    }
+
+    await this.usersService.setLastUsed2FACode(user.id, code);
+    const jwtPayload = { sub: user.id, email: user.email, role: user.role };
+    return { access_token: this.jwtService.sign(jwtPayload) };
   }
 
   async generateTwoFactorSecret(email: string) {
@@ -64,20 +104,45 @@ export class AuthService {
   }
 
   async verifyAndEnableTwoFactor(userId: string, code: string) {
-  const user = await this.usersService.findById(userId);
+    const user = await this.usersService.findById(userId);
 
-  if (!user || !user.twoFactorSecret) {
-    throw new BadRequestException('2FA setup not started');
+    if (!user || !user.twoFactorSecret) {
+      throw new BadRequestException('2FA setup not started');
+    }
+
+    if (code == user.lastUsed2FACode) {
+      throw new UnauthorizedException('code already used');
+    }
+
+    const isValid = authenticator.check(code, user.twoFactorSecret); //true or false, checks db vs code from phone
+
+    if (!isValid) {
+      throw new UnauthorizedException('invalid 2FA code');
+    }
+
+    await this.usersService.setLastUsed2FACode(userId, code);
+    await this.usersService.enableTwoFactor(userId);
+    return { message: '2FA enabled' };
   }
 
-  const isValid = authenticator.check(code, user.twoFactorSecret);
+  async disableTwoFactor(userId: string, code: string) {
+    const user = await this.usersService.findById(userId);
 
-  if (!isValid) {
-    throw new UnauthorizedException('invalid 2FA code');
+    if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
+      throw new BadRequestException('2FA is not enabled');
+    }
+
+    if (code == user.lastUsed2FACode) {
+      throw new UnauthorizedException('code already used');
+    }
+
+    const isValid = authenticator.check(code, user.twoFactorSecret); //need a valid code so a stolen session cant just turn 2fa off
+
+    if (!isValid) {
+      throw new UnauthorizedException('invalid 2FA code');
+    }
+
+    await this.usersService.disableTwoFactor(userId);
+    return { message: '2FA disabled' };
   }
-
-  await this.usersService.enableTwoFactor(userId);
-  return { message: '2FA enabled' };
 }
-}
-

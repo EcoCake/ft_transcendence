@@ -17,6 +17,10 @@ yarn-error.log*
 # (its okay to commit an example file without real pws)
 !.env.example 
 
+# Local test stuff
+cookies.txt
+qr.html
+
 # =========================
 # Build Outputs
 # =========================

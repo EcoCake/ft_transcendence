@@ -23,8 +23,8 @@ services:
     volumes:
       - ./backend:/usr/src/app
       - /usr/src/app/node_modules
-    ports:
-      - "3000:3000"
+    # no host port on purpose: all traffic goes thru caddy, otherwise anyone hitting :3000 directly
+    # can fake X-Forwarded-For (we trust 1 proxy hop) and dodge the rate limits
     environment:
       DATABASE_URL: postgresql://${DB_USER:-tumblr_admin}:${DB_PASSWORD:-super_secret_pass}@postgres:5432/${DB_NAME:-tumblr_db}?schema=public
     depends_on:
