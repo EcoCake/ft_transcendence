@@ -48,12 +48,12 @@ export class User {
   twoFactorEnabled: boolean;
 
   @Exclude()
-  @Column({ nullable: true })
-  twoFactorSecret: string;
+  @Column({ type: 'varchar', nullable: true }) //explicit type needed cuz of the union, metadata cant tell what string | null is
+  twoFactorSecret: string | null;
 
   @Exclude()
-  @Column({ nullable: true })
-  lastUsed2FACode: string;
+  @Column({ type: 'varchar', nullable: true })
+  lastUsed2FACode: string | null;
 
   @CreateDateColumn()
   createdAt: Date;

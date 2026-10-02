@@ -55,6 +55,10 @@ export class UsersService {
     await this.usersRepository.update(userId, { twoFactorEnabled:true });
   }
 
+  async disableTwoFactor(userId: string): Promise<void> {
+    await this.usersRepository.update(userId, { twoFactorEnabled: false, twoFactorSecret: null, lastUsed2FACode: null }); //wipe secret so a fresh setup is needed
+  }
+
   async setLastUsed2FACode(userId: string, code: string): Promise<void> {
     await this.usersRepository.update(userId, { lastUsed2FACode: code });
   }

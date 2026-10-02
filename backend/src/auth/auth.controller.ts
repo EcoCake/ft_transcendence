@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Res, Req, UseGuards, Patch } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
+import { Controller, Post, Get, Body, Res, Req, UseGuards, Patch, BadRequestException } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
 import type { Response } from 'express'; //res to manip http response instead of letting nest do it, response to see methods/properties
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
@@ -35,6 +35,7 @@ export class AuthController {
 		return user;
 	}
 
+	@Throttle({ default: { limit: 5, ttl: 60000 } }) //against password bruteforce
 	@Post('login')//either accesstoken if login succeeded else if 2fa code not entered yet temptoken
 	async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) { //PASSTHRU important, w/o nest expects me to handle ret fully, w it i can do extra things (like cookie) but it handles gettin ret and turning that into json
 		const result = await this.authService.login(dto.email, dto.password);
@@ -85,6 +86,10 @@ export class AuthController {
 	@UseGuards(JwtAuthGuard)
 	@Post('2fa/setup')
 	async setupTwoFactor(@Req() req: RequestWithUser) {
+		const user = await this.usersService.findById(req.user.sub);
+		if (user?.twoFactorEnabled) { //new secret would overwrite the one in their auth app and lock them out, disable first
+			throw new BadRequestException('2FA already enabled');
+		}
 		const { secret, qrCodeDataUrl } = await this.authService.generateTwoFactorSecret(req.user.email);
 		await this.usersService.saveTwoFactorSecret(req.user.sub, secret);
 		return { qrCodeDataUrl };
@@ -95,6 +100,13 @@ export class AuthController {
 	@Post('2fa/verify')
 	async verifyTwoFactor(@Body() dto: Verify2faDto, @Req() req: RequestWithUser) {
 		return this.authService.verifyAndEnableTwoFactor(req.user.sub, dto.code);
+	}
+
+	@UseGuards(JwtAuthGuard)
+	@Throttle({ default: { limit: 5, ttl: 60000 } })
+	@Post('2fa/disable')
+	async disableTwoFactor(@Body() dto: Verify2faDto, @Req() req: RequestWithUser) {
+		return this.authService.disableTwoFactor(req.user.sub, dto.code);
 	}
 
 }

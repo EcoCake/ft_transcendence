@@ -124,5 +124,25 @@ export class AuthService {
     await this.usersService.enableTwoFactor(userId);
     return { message: '2FA enabled' };
   }
-}
 
+  async disableTwoFactor(userId: string, code: string) {
+    const user = await this.usersService.findById(userId);
+
+    if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
+      throw new BadRequestException('2FA is not enabled');
+    }
+
+    if (code == user.lastUsed2FACode) {
+      throw new UnauthorizedException('code already used');
+    }
+
+    const isValid = authenticator.check(code, user.twoFactorSecret); //need a valid code so a stolen session cant just turn 2fa off
+
+    if (!isValid) {
+      throw new UnauthorizedException('invalid 2FA code');
+    }
+
+    await this.usersService.disableTwoFactor(userId);
+    return { message: '2FA disabled' };
+  }
+}

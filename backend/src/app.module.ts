@@ -25,7 +25,7 @@ import { APP_GUARD } from '@nestjs/core';
     ReblogsModule,
     ThrottlerModule.forRoot([{ //default rate limit rule
       ttl: 60000, //60sec in millisec
-      limit: 10, //10 req per ip per window as default
+      limit: 100, //100 req per ip per window as default, 10 was too low for feed + strictmode double fetches. sensitive routes get stricter @Throttle
     }]),
   ],
   controllers: [AppController],

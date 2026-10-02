@@ -1,10 +1,13 @@
 import { NestFactory, Reflector } from '@nestjs/core';
 import { ClassSerializerInterceptor, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 
 async function starter() {
-  const app = await NestFactory.create(AppModule); //sets up & returns app obj based on app mod. blueprint
+  const app = await NestFactory.create<NestExpressApplication>(AppModule); //sets up & returns app obj based on app mod. blueprint
+
+  app.set('trust proxy', 1); //everything comes thru caddy, so req.ip would be caddys container ip for every user. trust 1 hop so req.ip = real client ip from X-Forwarded-For (throttler counts per req.ip)
 
   app.use(cookieParser()); //without this req.cookies is always undefined, JwtAuthGuard needs to read access_token off it
 
