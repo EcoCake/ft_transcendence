@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import type { Comment, PostAuthor } from '../../types/post';
+import { formatRelativeTime } from '../../utils/time';
 
 interface CommentSectionProps {
   comments: Comment[];
@@ -18,7 +19,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
   onAddComment,
   onDeleteComment,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [newComment, setNewComment] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isValid = newComment.trim().length > 0 && newComment.length <= 200;
@@ -114,7 +115,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
                     </span>
                   </span>
                   <span className="text-[10px] text-brand-muted/70">
-                    {comment.createdAt}
+                    {formatRelativeTime(comment.createdAt, i18n.language)}
                   </span>
                 </div>
                 <p className="text-brand-text/90 leading-relaxed break-words font-medium whitespace-pre-wrap">

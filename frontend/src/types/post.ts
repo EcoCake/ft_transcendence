@@ -12,7 +12,7 @@ export interface Comment {
   id: string;
   author: PostAuthor;
   content: string;
-  createdAt: string;
+  createdAt: string; //ISO timestamp, formatted at render time
 }
 
 export interface Post {
@@ -22,7 +22,7 @@ export interface Post {
   tags: string[];
   likesCount: number;
   comments: Comment[];
-  createdAt: string;
+  createdAt: string; //ISO timestamp, formatted at render time so it follows the ui language
   imageUrl?: string;
   isLiked: boolean;
   reblogsCount?: number;
@@ -38,11 +38,26 @@ export interface PostCreateExtra {
 }
 
 //shared across useFeed, PostComposer and CreatePostModal so the create-post
-//signature only has to change in one place
+//signature only has to change in one place. async + rejects on failure so the
+//composer can keep the users draft instead of wiping it when the api errors
 export type CreatePostHandler = (
   content: string,
   tags: string[],
   imageUrl?: string,
   type?: PostType,
   extra?: PostCreateExtra
-) => void;
+) => Promise<void>;
+
+//raw shape of GET/POST /api/posts (backend PostResponse), mapped to Post in useFeed
+export interface ApiPost {
+  id: string;
+  author: PostAuthor;
+  content: string;
+  tags: string[];
+  type: PostType;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  quoteAttribution: string | null;
+  createdAt: string;
+  updatedAt: string;
+}

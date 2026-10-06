@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { PostCard } from '../feed/PostCard';
@@ -6,7 +7,19 @@ import type { Post, PostAuthor } from '../../types/post';
 
 interface UserProfileProps {
   currentUser: PostAuthor;
+  profileUser: PostAuthor;
+  isOwnProfile: boolean;
+  bio: string;
+  onSaveBio: (bio: string) => Promise<void>;
   userPosts: Post[];
+  rebloggedPosts: Post[];
+  followersCount: number;
+  followingCount: number;
+  isFollowing: boolean;
+  canFollow: boolean;
+  isTogglingFollow: boolean;
+  followError: string | null;
+  onToggleFollow: () => void;
   onDeletePost: (postId: string) => void;
   onToggleLike: (postId: string) => void;
   onAddComment: (postId: string, content: string) => void;
@@ -17,7 +30,19 @@ interface UserProfileProps {
 
 export const UserProfile: React.FC<UserProfileProps> = ({
   currentUser,
+  profileUser,
+  isOwnProfile,
+  bio,
+  onSaveBio,
   userPosts,
+  rebloggedPosts,
+  followersCount,
+  followingCount,
+  isFollowing,
+  canFollow,
+  isTogglingFollow,
+  followError,
+  onToggleFollow,
   onDeletePost,
   onToggleLike,
   onAddComment,
@@ -25,14 +50,19 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   onReblogPost,
   onTagClick,
 }) => {
+  const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState<'posts' | 'reblogs'>('posts');
+  const visiblePosts = activeTab === 'posts' ? userPosts : rebloggedPosts;
+
   // img states
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
-  // bio states (empty on default)
-  const [bio, setBio] = useState('');
+  // bio states, saved bio comes from the backend via props
   const [isEditingBio, setIsEditingBio] = useState(false);
   const [tempBio, setTempBio] = useState(bio);
+  const [isSavingBio, setIsSavingBio] = useState(false);
+  const [bioError, setBioError] = useState<string | null>(null);
 
   // file input refs
   const bannerInputRef = useRef<HTMLInputElement>(null);
@@ -52,6 +82,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
     };
   }, [avatarUrl]);
 
+  // TODO(backend): no file upload endpoint yet, banner/avatar are local previews only
   // img uploasd handler
   const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -68,9 +99,17 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   };
 
   // bio handler
-  const handleSaveBio = () => {
-    setBio(tempBio.trim());
-    setIsEditingBio(false);
+  const handleSaveBio = async () => {
+    setIsSavingBio(true);
+    setBioError(null);
+    try {
+      await onSaveBio(tempBio.trim());
+      setIsEditingBio(false);
+    } catch (err) {
+      setBioError(err instanceof Error ? err.message : t('profile.bioSaveError', 'Could not save bio'));
+    } finally {
+      setIsSavingBio(false);
+    }
   };
 
   return (
@@ -83,26 +122,28 @@ export const UserProfile: React.FC<UserProfileProps> = ({
           {bannerUrl ? (
             <img
               src={bannerUrl}
-              alt="Profile banner"
+              alt={t('profile.bannerAlt', 'Profile banner')}
               className="w-full h-full object-cover"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-xs text-brand-muted font-medium">
-              Hover to add banner
+              {isOwnProfile && t('profile.addBanner', 'Hover to add banner')}
             </div>
           )}
 
           {/* translucent overlay */}
-          <button
-            type="button"
-            onClick={() => bannerInputRef.current?.click()}
-            className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer backdrop-blur-[2px]"
-            title="Upload banner photo"
-          >
-            <div className="w-11 h-11 rounded-full bg-white/20 text-white text-2xl font-light flex items-center justify-center border border-white/40 shadow-lg hover:scale-110 transition-transform">
-              +
-            </div>
-          </button>
+          {isOwnProfile && (
+            <button
+              type="button"
+              onClick={() => bannerInputRef.current?.click()}
+              className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer backdrop-blur-[2px]"
+              title={t('profile.uploadBanner', 'Upload banner photo')}
+            >
+              <div className="w-11 h-11 rounded-full bg-white/20 text-white text-2xl font-light flex items-center justify-center border border-white/40 shadow-lg hover:scale-110 transition-transform">
+                +
+              </div>
+            </button>
+          )}
 
           <input
             ref={bannerInputRef}
@@ -116,29 +157,31 @@ export const UserProfile: React.FC<UserProfileProps> = ({
         {/* pfp section */}
         <div className="relative flex justify-center -mt-16 sm:-mt-20 z-10">
           <div className="relative group w-32 h-32 sm:w-36 sm:h-36 rounded-full border-4 border-brand-surface bg-brand-surface overflow-hidden shadow-xl">
-            {avatarUrl ? (
+            {avatarUrl || profileUser.avatar ? (
               <img
-                src={avatarUrl}
-                alt={currentUser.name}
+                src={avatarUrl ?? profileUser.avatar}
+                alt={profileUser.name}
                 className="w-full h-full object-cover"
               />
             ) : (
               <div className="w-full h-full bg-brand-accent/20 flex items-center justify-center text-3xl font-bold text-brand-accent">
-                {currentUser.name.charAt(0).toUpperCase()}
+                {profileUser.name.charAt(0).toUpperCase()}
               </div>
             )}
 
             {/* translucent plus overlay on hover*/}
-            <button
-              type="button"
-              onClick={() => avatarInputRef.current?.click()}
-              className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer backdrop-blur-[2px]"
-              title="Upload profile picture"
-            >
-              <div className="w-9 h-9 rounded-full bg-white/20 text-white text-xl font-light flex items-center justify-center border border-white/40 shadow-lg hover:scale-110 transition-transform">
-                +
-              </div>
-            </button>
+            {isOwnProfile && (
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer backdrop-blur-[2px]"
+                title={t('profile.uploadAvatar', 'Upload profile picture')}
+              >
+                <div className="w-9 h-9 rounded-full bg-white/20 text-white text-xl font-light flex items-center justify-center border border-white/40 shadow-lg hover:scale-110 transition-transform">
+                  +
+                </div>
+              </button>
+            )}
 
             <input
               ref={avatarInputRef}
@@ -154,12 +197,39 @@ export const UserProfile: React.FC<UserProfileProps> = ({
         <div className="text-center px-6 pt-3 pb-6 space-y-3">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-brand-text">
-              {currentUser.name}
+              {profileUser.name}
             </h1>
             <p className="text-xs sm:text-sm text-brand-muted">
-              @{currentUser.username}
+              @{profileUser.username}
             </p>
           </div>
+
+          {/* follow counts + follow button */}
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs sm:text-sm text-brand-muted">
+            <span>
+              <span className="font-bold text-brand-text">{followersCount}</span>{' '}
+              {t('profile.followers', 'followers', { count: followersCount })}
+            </span>
+            <span>
+              <span className="font-bold text-brand-text">{followingCount}</span>{' '}
+              {t('profile.following', 'following', { count: followingCount })}
+            </span>
+            {!isOwnProfile && canFollow && (
+              <Button
+                type="button"
+                variant={isFollowing ? 'secondary' : 'primary'}
+                size="sm"
+                onClick={onToggleFollow}
+                disabled={isTogglingFollow}
+                className="shrink-0 whitespace-nowrap !py-1.5"
+              >
+                {isFollowing ? t('profile.unfollow', 'Unfollow') : t('profile.follow', 'Follow')}
+              </Button>
+            )}
+          </div>
+          {followError && (
+            <p className="text-xs font-semibold text-danger break-words">{followError}</p>
+          )}
 
           {/* Bio Display or Editor */}
           <div className="pt-1">
@@ -171,7 +241,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
                   maxLength={160}
                   rows={3}
                   className="w-full p-3 rounded-xl border border-brand-muted/30 bg-brand-surface/80 text-xs sm:text-sm text-brand-text focus:outline-none focus:border-brand-accent resize-none text-center"
-                  placeholder="Click here to add a Bio."
+                  placeholder={t('profile.addBio', 'Click here to add a Bio.')}
                   autoFocus
                 />
                 <div className="flex justify-center gap-2">
@@ -184,48 +254,80 @@ export const UserProfile: React.FC<UserProfileProps> = ({
                       setIsEditingBio(false);
                     }}
                   >
-                    Cancel
+                    {t('settings.cancel', 'Cancel')}
                   </Button>
                   <Button
                     type="button"
                     variant="primary"
                     size="sm"
                     onClick={handleSaveBio}
+                    disabled={isSavingBio}
                   >
-                    Save
+                    {t('quickActions.save', 'Save')}
                   </Button>
                 </div>
+                {bioError && (
+                  <p className="text-xs font-semibold text-danger break-words">{bioError}</p>
+                )}
               </div>
-            ) : (
+            ) : isOwnProfile ? (
               <div className="max-w-md mx-auto">
+                {/* overflow-wrap:anywhere (not break-words) because a button sizes to its
+                    content, so break-word never kicks in for one long unbroken word (#13).
+                    pre-line keeps the newlines typed into the bio textarea */}
                 <button
                   type="button"
                   onClick={() => {
                     setTempBio(bio);
                     setIsEditingBio(true);
                   }}
-                  className="text-xs sm:text-sm text-brand-muted hover:text-brand-text italic leading-relaxed transition-colors focus:outline-none"
+                  className="w-full text-xs sm:text-sm text-brand-muted hover:text-brand-text italic leading-relaxed transition-colors focus:outline-none [overflow-wrap:anywhere] whitespace-pre-line"
                 >
-                  {bio ? `"${bio}"` : 'Click here to add a Bio.'}
+                  {bio ? `"${bio}"` : t('profile.addBio', 'Click here to add a Bio.')}
                 </button>
               </div>
+            ) : (
+              bio && (
+                <p className="max-w-md mx-auto text-xs sm:text-sm text-brand-muted italic leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line">
+                  "{bio}"
+                </p>
+              )
             )}
           </div>
         </div>
       </Card>
 
-      {/* user posts feed */}
+      {/* posts / reblogs tabs */}
       <div className="space-y-4">
-        <h2 className="text-sm font-bold text-brand-muted uppercase tracking-wider px-1">
-          Posts ({userPosts.length})
-        </h2>
+        <div className="flex items-center gap-1 px-1" role="tablist">
+          {(['posts', 'reblogs'] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider transition-colors ${
+                activeTab === tab
+                  ? 'bg-brand-accent/15 text-brand-accent'
+                  : 'text-brand-muted hover:text-brand-text'
+              }`}
+            >
+              {tab === 'posts'
+                ? t('profile.postsTab', 'Posts ({{count}})', { count: userPosts.length })
+                : t('profile.reblogsTab', 'Reblogs ({{count}})', { count: rebloggedPosts.length })}
+            </button>
+          ))}
+        </div>
 
-        {userPosts.length === 0 ? (
+        {visiblePosts.length === 0 ? (
           <Card className="p-8 text-center text-brand-muted text-xs sm:text-sm">
-            No posts created yet!
+            {activeTab === 'posts'
+              ? t('profile.noPosts', 'No posts created yet!')
+              : t('profile.noReblogs', 'No reblogs yet!')}
           </Card>
         ) : (
-          userPosts.map((post) => (
+          visiblePosts.map((post) => (
             <PostCard
               key={post.id}
               post={post}

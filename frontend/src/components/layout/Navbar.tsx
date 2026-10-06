@@ -1,6 +1,7 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../hooks/useAuth';
 
 interface NavbarProps {
   searchQuery?: string;
@@ -16,6 +17,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   onFilterChange,
 }) => {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+
+  //NavLink's own matching treats /profile/anyone as "inside" /profile, so it
+  //lit up on other peoples profiles too. only highlight for our own
+  const ownProfilePath = user ? `/profile/${user.username}`.toLowerCase() : null;
+  const isOwnProfileActive =
+    pathname === '/profile' || pathname.toLowerCase() === ownProfilePath;
 
   return (
     <header className="sticky top-0 z-40 bg-brand-surface/90 backdrop-blur-md border-b border-brand-muted/15 px-4 py-2.5">
@@ -39,8 +48,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onChange={(e) => onSearchChange?.(e.target.value)}
             placeholder={
               activeFilter === 'tags'
-                ? 'Search #tags...'
-                : 'Search @users...'
+                ? t('nav.searchTags', 'Search #tags...')
+                : t('nav.searchUsers', 'Search @users...')
             }
             className="w-full min-w-0 bg-transparent text-xs text-brand-text placeholder:text-brand-muted/60 focus:outline-none"
           />
@@ -66,7 +75,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-brand-muted hover:text-brand-text'
               }`}
             >
-              #Tags
+              {t('nav.filterTags', '#Tags')}
             </button>
             <button
               type="button"
@@ -77,7 +86,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-brand-muted hover:text-brand-text'
               }`}
             >
-              @Users
+              {t('nav.filterUsers', '@Users')}
             </button>
           </div>
         </div>
@@ -99,9 +108,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <NavLink
             to="/profile"
-            className={({ isActive }) =>
+            end
+            className={() =>
               `px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                isActive
+                isOwnProfileActive
                   ? 'bg-brand-accent/15 text-brand-accent'
                   : 'text-brand-muted hover:text-brand-text'
               }`

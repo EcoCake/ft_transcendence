@@ -7,6 +7,7 @@ import { Badge } from '../ui/Badge';
 import { CommentSection } from './CommentSection';
 import { HeartIcon, CommentIcon, RepeatIcon } from '../ui/Icons';
 import { isSafeUrl } from '../../utils/sanitize';
+import { formatRelativeTime } from '../../utils/time';
 import type { Post, PostAuthor } from '../../types/post';
 
 interface PostCardProps {
@@ -30,7 +31,7 @@ export const PostCard: React.FC<PostCardProps> = ({
   onReblogPost,
   onTagClick,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [showComments, setShowComments] = useState(false);
   const isOwner = currentUser.id === post.author.id;
 
@@ -44,7 +45,7 @@ export const PostCard: React.FC<PostCardProps> = ({
       <Card className="px-5 sm:px-6 pt-2 sm:pt-2.5 pb-5">
         <div className="flex items-start justify-between min-w-0 mb-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Avatar alt={post.author.name} size="md" isOnline={post.author.isOnline} />
+            <Avatar src={post.author.avatar} alt={post.author.name} size="md" isOnline={post.author.isOnline} />
             <div className="min-w-0 space-y-0.5">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-bold text-sm text-brand-text truncate">
@@ -55,7 +56,7 @@ export const PostCard: React.FC<PostCardProps> = ({
                 </span>
               </div>
               <span className="text-xs text-brand-muted/70 block">
-                {post.createdAt}
+                {formatRelativeTime(post.createdAt, i18n.language)}
               </span>
             </div>
           </div>
@@ -115,7 +116,7 @@ export const PostCard: React.FC<PostCardProps> = ({
             <div className="overflow-hidden rounded-2xl border border-brand-muted/15 bg-brand-surface/30">
               <img
                 src={post.imageUrl}
-                alt="Post attachment"
+                alt={t('feed.attachmentAlt', 'Post attachment')}
                 className="w-full max-h-[420px] object-cover hover:scale-[1.01] transition-transform duration-200"
                 loading="lazy"
               />

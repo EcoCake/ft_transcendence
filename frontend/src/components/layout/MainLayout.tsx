@@ -4,6 +4,7 @@ import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { FloatingActionButton } from '../feed/FloatingActionButton';
 import { CreatePostModal } from '../feed/CreatePostModal';
+import { Toast } from '../ui/Toast';
 import { useFeed } from '../../hooks/useFeed';
 import type { PostType } from '../../types/post';
 
@@ -18,14 +19,14 @@ export const MainLayout: React.FC = () => {
   //the FAB is reachable from any page (profile, settings, ...) but new
   //posts always land at the top of the feed so jump there after creating
   //one instead of leaving the user on a page that wont show it
-  const handlePostCreate: typeof feedState.createPost = (
+  const handlePostCreate: typeof feedState.createPost = async (
     content,
     tags,
     imageUrl,
     type,
     extra
   ) => {
-    feedState.createPost(content, tags, imageUrl, type, extra);
+    await feedState.createPost(content, tags, imageUrl, type, extra);
     if (location.pathname !== '/feed') navigate('/feed');
   };
 
@@ -62,6 +63,10 @@ export const MainLayout: React.FC = () => {
           currentUser={feedState.currentUser}
           onPostCreate={handlePostCreate}
         />
+      )}
+
+      {feedState.error && (
+        <Toast message={feedState.error} type="error" onClose={feedState.clearError} />
       )}
     </div>
   );

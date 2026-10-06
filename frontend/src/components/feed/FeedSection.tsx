@@ -1,4 +1,5 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useOutletContext } from 'react-router-dom';
 import { PostComposer } from './PostComposer';
 import { PostCard } from './PostCard';
@@ -6,8 +7,6 @@ import { Card } from '../ui/Card';
 import { Spinner } from '../ui/Spinner';
 import type { useFeed } from '../../hooks/useFeed';
 import type { Post } from '../../types/post';
-
-const LOAD_MORE_ROOT_MARGIN = '400px';
 
 //grid rows are only as tall as the tallest item sharing that row, so mixed
 //card heights leave dead space under shorter neighbours. giving every tile
@@ -62,9 +61,11 @@ const getBentoSpan = (post: Post): string => {
 };
 
 export const FeedSection: React.FC = () => {
+  const { t } = useTranslation();
   const {
     currentUser,
     posts,
+    isLoading,
     searchQuery,
     createPost,
     deletePost,
@@ -73,36 +74,11 @@ export const FeedSection: React.FC = () => {
     addComment,
     deleteComment,
     handleTagClick,
-    loadMorePosts,
-    isLoadingMore,
   } = useOutletContext<ReturnType<typeof useFeed>>();
 
-  const isFiltering = searchQuery.trim().length > 0;
-  const sentinelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    //infinite scroll only applies to the open dashboard feed, search
-    //results are a finite filtered set so no sentinel needed there
-    if (isFiltering) return;
-
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-
-    //rootMargin fires the load before the sentinel is actually on screen,
-    //so more posts are ready by the time the user scrolls that far
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) loadMorePosts();
-      },
-      { rootMargin: LOAD_MORE_ROOT_MARGIN }
-    );
-
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-    //re-observing after every posts change forces a fresh intersection
-    //check, since the callback only fires on enter/exit and short batches
-    //of new posts may not push the sentinel out of the rootMargin at all
-  }, [isFiltering, loadMorePosts, posts.length]);
+  //TODO: infinite scroll was removed when this switched to real data, GET /api/posts
+  //returns the whole feed in one go. bring the IntersectionObserver sentinel back
+  //once the backend supports pagination (?cursor= or ?page=)
 
   return (
     <div className="space-y-6">
@@ -112,11 +88,15 @@ export const FeedSection: React.FC = () => {
       </div>
 
       {/* post grid */}
-      {posts.length === 0 ? (
+      {isLoading ? (
+        <div className="flex justify-center py-8">
+          <Spinner />
+        </div>
+      ) : posts.length === 0 ? (
         <Card className="p-8 text-center text-brand-muted text-xs sm:text-sm max-w-2xl mx-auto">
           {searchQuery
-            ? `No posts found matching "${searchQuery}"`
-            : 'No posts yet! Be the first to post something.'}
+            ? t('feed.noResults', 'No posts found matching "{{query}}"', { query: searchQuery })
+            : t('feed.empty', 'No posts yet! Be the first to post something.')}
         </Card>
       ) : (
         <div
@@ -137,12 +117,6 @@ export const FeedSection: React.FC = () => {
               />
             </MasonryTile>
           ))}
-        </div>
-      )}
-
-      {!isFiltering && posts.length > 0 && (
-        <div ref={sentinelRef} className="flex justify-center py-4">
-          {isLoadingMore && <Spinner />}
         </div>
       )}
     </div>
