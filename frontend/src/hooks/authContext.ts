@@ -6,6 +6,9 @@ export type LoginOutcome = { status: 'ok' } | { status: '2fa'; tempToken: string
 export interface AuthContextValue {
   user: CurrentUser | null;
   isLoading: boolean;
+  //true when /auth/me failed for a reason other than 401 (backend down etc)
+  sessionError: boolean;
+  checkSession: () => Promise<void>;
   login: (email: string, password: string) => Promise<LoginOutcome>;
   loginWithTwoFactor: (tempToken: string, code: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;

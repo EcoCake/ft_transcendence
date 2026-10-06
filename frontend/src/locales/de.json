@@ -27,7 +27,9 @@
     "verify": "Bestätigen",
     "noAccount": "Noch kein Konto? Registrieren",
     "haveAccount": "Schon ein Konto? Anmelden",
-    "backToLogin": "Zurück zur Anmeldung"
+    "backToLogin": "Zurück zur Anmeldung",
+    "sessionErrorTitle": "Server nicht erreichbar",
+    "sessionErrorBody": "Bei uns ist etwas schiefgelaufen. Bitte versuche es gleich noch einmal."
   },
   "composer": {
     "placeholder": "Was geht dir durch den Kopf?",
@@ -97,7 +99,8 @@
   },
   "common": {
     "close": "Schließen",
-    "genericError": "Etwas ist schiefgelaufen"
+    "genericError": "Etwas ist schiefgelaufen",
+    "retry": "Erneut versuchen"
   },
   "footer": {
     "navLabel": "Fußzeilennavigation",

@@ -27,7 +27,9 @@
     "verify": "Verify",
     "noAccount": "Don't have an account? Sign up",
     "haveAccount": "Already have an account? Log in",
-    "backToLogin": "Back to login"
+    "backToLogin": "Back to login",
+    "sessionErrorTitle": "Can't reach the server",
+    "sessionErrorBody": "Something went wrong on our end. Please try again in a moment."
   },
   "composer": {
     "placeholder": "What's on your mind?",
@@ -97,7 +99,8 @@
   },
   "common": {
     "close": "Close",
-    "genericError": "Something went wrong"
+    "genericError": "Something went wrong",
+    "retry": "Try again"
   },
   "footer": {
     "navLabel": "Footer navigation",
