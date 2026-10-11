@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Post, PostType } from './post.entity';
@@ -70,5 +70,18 @@ export class PostsService {
     //newest first matches the feed order on frontend
     const posts = await this.postsRepository.find({ order: { createdAt: 'DESC' } });
     return posts.map((post) => this.toResponse(post));
+  }
+
+  async remove(postId: string, userId: string): Promise<void> {
+    const post = await this.postsRepository.findOne({ where: { id: postId}});
+
+    if (!post) {
+      throw new NotFoundException('post not found');
+    }
+
+    if (post.author.id !== userId) {
+      throw new ForbiddenException('not your post');
+    }
+    await this.postsRepository.remove(post);
   }
 }

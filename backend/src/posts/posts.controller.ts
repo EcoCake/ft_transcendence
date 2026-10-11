@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, Body, UseGuards, Req } from '@nestjs/common';
 import { PostsService } from './posts.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -17,5 +17,12 @@ export class PostsController {
   @Get() //GET /api/posts, whole feed for now, no pagination yet
   async findAll() {
     return this.postsService.findAll();
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete(':id')
+  async remove(@Param('id') id:string, @Req() req: RequestWithUser) {
+    await this.postsService.remove(id, req.user.sub);
+    return { message: 'post deleted'};
   }
 }
