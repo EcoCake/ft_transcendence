@@ -58,6 +58,7 @@ export interface ApiPost {
   imageUrl: string | null;
   linkUrl: string | null;
   quoteAttribution: string | null;
+  likesCount: number;
   createdAt: string;
   updatedAt: string;
 }

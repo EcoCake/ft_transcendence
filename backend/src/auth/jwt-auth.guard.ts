@@ -11,6 +11,7 @@ export interface JwtPayload {
   sub: string; //user id, matches the payload shape signed in auth.service.ts login()
   email: string;
   role: string;
+  exp?: number; //expiry in unix SECONDS added by jwtService.sign because of expiresIn
 }
 
 export interface RequestWithUser extends Request {

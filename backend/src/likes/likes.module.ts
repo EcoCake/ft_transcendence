@@ -8,9 +8,9 @@ import { UsersModule } from '../users/users.module';
 import { AuthModule } from '../auth/auth.module';
 
 @Module({
-	imports: [TypeOrmModule.forFeature([Like, Post]), UsersModule, AuthModule],
-	providers: [LikesService],
-	controllers: [LikesController],
-	exports: [LikesService],
+  imports: [TypeOrmModule.forFeature([Like, Post]), UsersModule, AuthModule],
+  providers: [LikesService],
+  controllers: [LikesController],
+  exports: [LikesService],
 })
 export class LikesModule {}

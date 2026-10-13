@@ -1,10 +1,11 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import type { Post, PostAuthor, PostType, PostCreateExtra, ApiPost } from '../types/post';
 import type { CurrentUser } from '../types/user';
 import { parseHashtags } from '../utils/hashtags';
 import { api } from '../lib/api';
 import i18n from '../i18n';
 import { useAuth } from './useAuth';
+import { usePresence } from './usePresence';
 
 export type SearchFilterType = 'tags' | 'users';
 
@@ -19,9 +20,9 @@ const toPostAuthor = (user: CurrentUser): PostAuthor => ({
   isOnline: true, //were the one looking at the page, so we are online
 });
 
-//backend has no likes/comments/reblog counts on posts yet, those start empty
+//backend has no comments/reblog counts on posts yet, those start empty
 //and stay client-side until the endpoints exist
-const toPost = (raw: ApiPost, rebloggedIds: Set<string>): Post => ({
+const toPost = (raw: ApiPost, rebloggedIds: Set<string>, likedIds: Set<string>): Post => ({
   id: raw.id,
   author: raw.author,
   content: raw.content,
@@ -31,8 +32,8 @@ const toPost = (raw: ApiPost, rebloggedIds: Set<string>): Post => ({
   linkUrl: raw.linkUrl ?? undefined,
   quoteAttribution: raw.quoteAttribution ?? undefined,
   createdAt: raw.createdAt,
-  likesCount: 0,
-  isLiked: false,
+  likesCount: raw.likesCount,
+  isLiked: likedIds.has(raw.id),
   reblogsCount: rebloggedIds.has(raw.id) ? 1 : 0,
   isReblogged: rebloggedIds.has(raw.id),
   comments: [],
@@ -46,6 +47,7 @@ export const useFeed = () => {
   //MainLayout only renders behind RequireAuth so user is always set here
   const currentUser = useMemo(() => toPostAuthor(user as CurrentUser), [user]);
   const userId = user?.id;
+  const { isUserOnline } = usePresence();
 
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -53,14 +55,22 @@ export const useFeed = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<SearchFilterType>('tags');
 
-  //own reblogs fetched alongside so the reblog button shows the right state on load
+  //like/reblog requests still waiting on the api, keyed "like:<postId>" / "reblog:<postId>".
+  //a fast double click would otherwise read the same old isLiked twice (state hasnt rerendered yet),
+  //send two likes, get a 409 on the second and roll the heart back to wrong. ref not state so the
+  //second click sees it instantly
+  const pendingToggles = useRef(new Set<string>());
+
+  //own reblogs and likes fetched alongside so those buttons show the right state on load
   const fetchFeed = useCallback(async (): Promise<Post[]> => {
-    const [rawPosts, myReblogs] = await Promise.all([
+    const [rawPosts, myReblogs, myLikes] = await Promise.all([
       api.get<ApiPost[]>('/posts'),
       api.get<{ id: string }[]>(`/reblogs/user/${userId}`),
+      api.get<string[]>('/posts/liked'),
     ]);
     const rebloggedIds = new Set(myReblogs.map((p) => p.id));
-    return rawPosts.map((p) => toPost(p, rebloggedIds));
+    const likedIds = new Set(myLikes);
+    return rawPosts.map((p) => toPost(p, rebloggedIds, likedIds));
   }, [userId]);
 
   const reloadPosts = useCallback(async () => {
@@ -75,7 +85,7 @@ export const useFeed = () => {
   }, [fetchFeed]);
 
   //initial load: state only set from the promise callbacks (not synchronously
-  //in the effect body), and cancelled so strictmode's double mount cant race
+  //in the effect body) and cancelled so strictmodes double mount cant race
   useEffect(() => {
     let cancelled = false;
     fetchFeed()
@@ -87,17 +97,20 @@ export const useFeed = () => {
     };
   }, [fetchFeed]);
 
-  //stable ref so Toast's auto-dismiss timer doesnt restart on every rerender
+  //stable ref so toasts auto dismiss timer doesnt restart on every rerender
   const clearError = useCallback(() => setError(null), []);
 
   //own posts were loaded with whatever name/avatar we had at fetch time, swap in
   //the live currentUser so a display name change in settings shows up right away
+  //every author also gets their live online dot from the socket presence list
   const postsWithLiveAuthor = useMemo(
     () =>
       posts.map((post) =>
-        post.author.id === currentUser.id ? { ...post, author: currentUser } : post
+        post.author.id === currentUser.id
+          ? { ...post, author: currentUser }
+          : { ...post, author: { ...post.author, isOnline: isUserOnline(post.author.id) } }
       ),
-    [posts, currentUser]
+    [posts, currentUser, isUserOnline]
   );
 
   const filteredPosts = useMemo(() => {
@@ -171,31 +184,55 @@ export const useFeed = () => {
         linkUrl: extra?.linkUrl,
         quoteAttribution: extra?.quoteAttribution,
       });
-      setPosts((prev) => [toPost(created, new Set()), ...prev]);
+      setPosts((prev) => [toPost(created, new Set(), new Set()), ...prev]);
     } catch (err) {
       setError(errorMessage(err));
       throw err;
     }
   };
 
-  //TODO(backend): no DELETE /posts/:id yet, this only hides it until reload
-  const deletePost = (postId: string) => {
-    setPosts((prev) => prev.filter((p) => p.id !== postId));
+  //only drop it from the list once the backend actually deleted it (403 if its not ours)
+  const deletePost = async (postId: string) => {
+    try {
+      await api.delete(`/posts/${postId}`);
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
   };
 
-  //TODO(backend): no likes endpoint yet, client-side only
-  const toggleLike = (postId: string) => {
+  const applyLike = (postId: string, isLiked: boolean) => {
     setPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== postId) return post;
-        const isLiked = !post.isLiked;
-        return {
-          ...post,
-          isLiked,
-          likesCount: isLiked ? post.likesCount + 1 : post.likesCount - 1,
-        };
-      })
+      prev.map((post) =>
+        post.id === postId
+          ? {
+              ...post,
+              isLiked,
+              likesCount: Math.max(0, post.likesCount + (isLiked ? 1 : -1)),
+            }
+          : post
+      )
     );
+  };
+
+  //optimistic like same as reblogPost below, rolled back if the api says no
+  const toggleLike = async (postId: string) => {
+    const key = `like:${postId}`;
+    const post = posts.find((p) => p.id === postId);
+    if (!post || pendingToggles.current.has(key)) return;
+    const next = !post.isLiked;
+
+    pendingToggles.current.add(key);
+    applyLike(postId, next);
+    try {
+      if (next) await api.post(`/posts/${postId}/like`);
+      else await api.delete(`/posts/${postId}/like`);
+    } catch (err) {
+      applyLike(postId, !next);
+      setError(errorMessage(err));
+    } finally {
+      pendingToggles.current.delete(key);
+    }
   };
 
   //TODO(backend): no comments endpoint yet, client-side only
@@ -242,10 +279,12 @@ export const useFeed = () => {
 
   //optimistic toggle, rolled back if the api says no (eg 409 already reblogged)
   const reblogPost = async (postId: string) => {
+    const key = `reblog:${postId}`;
     const post = posts.find((p) => p.id === postId);
-    if (!post) return;
+    if (!post || pendingToggles.current.has(key)) return;
     const next = !post.isReblogged;
 
+    pendingToggles.current.add(key);
     applyReblog(postId, next);
     try {
       if (next) await api.post(`/reblogs/${postId}`);
@@ -253,6 +292,8 @@ export const useFeed = () => {
     } catch (err) {
       applyReblog(postId, !next);
       setError(errorMessage(err));
+    } finally {
+      pendingToggles.current.delete(key);
     }
   };
 
