@@ -5,9 +5,10 @@ import { PostsService } from './posts.service';
 import { PostsController } from './posts.controller';
 import { UsersModule } from '../users/users.module';
 import { AuthModule } from '../auth/auth.module';
+import { LikesModule } from '../likes/likes.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Post]), UsersModule, AuthModule], //AuthModule so JwtAuthGuard can get a JwtService here
+  imports: [TypeOrmModule.forFeature([Post]), UsersModule, AuthModule, LikesModule], //AuthModule so JwtAuthGuard can get a JwtService here
   controllers: [PostsController],
   providers: [PostsService],
 })
