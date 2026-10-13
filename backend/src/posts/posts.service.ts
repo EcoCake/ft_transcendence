@@ -1,10 +1,15 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Post, PostType } from './post.entity';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UsersService } from '../users/users.service';
 import { User } from '../users/user.entity';
+import { LikesService } from '../likes/likes.service';
 
 //what the feed is allowed to show about a posts author NOT the full User row:
 //Post.author is eager loaded so without this GET /api/posts would hand out every
@@ -19,7 +24,10 @@ export interface PublicAuthor {
   avatar?: string;
   isOnline: boolean;
 }
-export type PostResponse = Omit<Post, 'author'> & { author: PublicAuthor };
+export type PostResponse = Omit<Post, 'author'> & {
+  author: PublicAuthor;
+  likesCount: number;
+};
 
 @Injectable()
 export class PostsService {
@@ -27,6 +35,7 @@ export class PostsService {
     @InjectRepository(Post)
     private postsRepository: Repository<Post>,
     private usersService: UsersService,
+    private likesService: LikesService,
   ) {}
 
   private toPublicAuthor(user: User): PublicAuthor {
@@ -39,8 +48,8 @@ export class PostsService {
     };
   }
 
-  private toResponse(post: Post): PostResponse {
-    return { ...post, author: this.toPublicAuthor(post.author) };
+  private toResponse(post: Post, likesCount = 0): PostResponse {
+    return { ...post, author: this.toPublicAuthor(post.author), likesCount };
   }
 
   async create(dto: CreatePostDto, authorId: string): Promise<PostResponse> {
@@ -68,12 +77,19 @@ export class PostsService {
 
   async findAll(): Promise<PostResponse[]> {
     //newest first matches the feed order on frontend
-    const posts = await this.postsRepository.find({ order: { createdAt: 'DESC' } });
-    return posts.map((post) => this.toResponse(post));
+    const posts = await this.postsRepository.find({
+      order: { createdAt: 'DESC' },
+    });
+    const likeCounts = await this.likesService.countsForPosts(
+      posts.map((post) => post.id),
+    );
+    return posts.map((post) =>
+      this.toResponse(post, likeCounts.get(post.id) ?? 0),
+    );
   }
 
   async remove(postId: string, userId: string): Promise<void> {
-    const post = await this.postsRepository.findOne({ where: { id: postId}});
+    const post = await this.postsRepository.findOne({ where: { id: postId } });
 
     if (!post) {
       throw new NotFoundException('post not found');

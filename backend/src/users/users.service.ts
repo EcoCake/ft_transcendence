@@ -62,4 +62,14 @@ export class UsersService {
   async setLastUsed2FACode(userId: string, code: string): Promise<void> {
     await this.usersRepository.update(userId, { lastUsed2FACode: code });
   }
+
+  //called by the realtime gateway when a users first socket connects / last socket disconnects
+  async setOnline(userId: string, isOnline: boolean): Promise<void> {
+    await this.usersRepository.update(userId, { isOnline });
+  }
+
+  //on backend boot nobody has a socket yet, but the db might still say true from before a crash/restart
+  async resetAllOnline(): Promise<void> {
+    await this.usersRepository.update({ isOnline: true }, { isOnline: false });
+  }
 }

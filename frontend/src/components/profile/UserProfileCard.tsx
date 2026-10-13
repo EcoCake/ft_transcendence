@@ -4,10 +4,13 @@ import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
 import { useAuth } from '../../hooks/useAuth';
+import { useSocket } from '../../hooks/useSocket';
 
 export const UserProfileCard: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
+  //its our own card so "online" really means "our socket is connected" goes offline if the backend drops
+  const { isConnected } = useSocket();
   if (!user) return null;
 
   const name = user.displayName || user.username;
@@ -16,7 +19,7 @@ export const UserProfileCard: React.FC = () => {
     <Card className="md:col-span-2 flex flex-col justify-between p-8">
       <div className="flex items-start justify-between gap-4 min-w-0">
         <div className="flex items-center gap-5 min-w-0">
-          <Avatar src={user.avatarUrl ?? undefined} alt={name} size="lg" isOnline={true} />
+          <Avatar src={user.avatarUrl ?? undefined} alt={name} size="lg" isOnline={isConnected} />
           <div className="space-y-1 min-w-0 flex-1">
             <h2 className="text-2xl font-bold text-brand-text tracking-normal leading-snug truncate">
               {name}
@@ -26,7 +29,11 @@ export const UserProfileCard: React.FC = () => {
             </p>
           </div>
         </div>
-        <Badge variant="success" className="shrink-0">{t('profile.online', 'Online')}</Badge>
+        {isConnected ? (
+          <Badge variant="success" className="shrink-0">{t('profile.online', 'Online')}</Badge>
+        ) : (
+          <Badge variant="secondary" className="shrink-0">{t('profile.offline', 'Offline')}</Badge>
+        )}
       </div>
 
       {user.bio && (

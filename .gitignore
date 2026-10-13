@@ -51,3 +51,9 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# =========================
+# My research and explain files
+# =========================
+websockets_explain.txt
+WEBSOCKETS.md

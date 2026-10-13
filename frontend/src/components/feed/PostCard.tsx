@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '../ui/Card';
@@ -33,10 +33,33 @@ export const PostCard: React.FC<PostCardProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const [showComments, setShowComments] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const deleteRef = useRef<HTMLDivElement>(null);
   const isOwner = currentUser.id === post.author.id;
 
+  //close the "are you sure" popover on outside click or escape, only listening while its open
+  useEffect(() => {
+    if (!confirmingDelete) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (deleteRef.current && !deleteRef.current.contains(event.target as Node)) {
+        setConfirmingDelete(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setConfirmingDelete(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [confirmingDelete]);
+
   return (
+    //z-20 while the popover is open so it sits above the next card in the grid
     <motion.div
+      className={`relative ${confirmingDelete ? 'z-20' : ''}`}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
@@ -62,13 +85,50 @@ export const PostCard: React.FC<PostCardProps> = ({
           </div>
 
           {isOwner && (
-            <button
-              onClick={() => onDeletePost(post.id)}
-              className="text-brand-muted hover:text-rose-500 text-xs font-bold transition-colors p-1 rounded-lg hover:bg-brand-surface/50 -mr-1"
-              title={t('feed.deletePost', 'Delete post')}
-            >
-              ✕
-            </button>
+            <div className="relative shrink-0" ref={deleteRef}>
+              <button
+                onClick={() => setConfirmingDelete((open) => !open)}
+                className="text-brand-muted hover:text-rose-500 text-xs font-bold transition-colors p-1 rounded-lg hover:bg-brand-surface/50 -mr-1"
+                title={t('feed.deletePost', 'Delete post')}
+                aria-expanded={confirmingDelete}
+              >
+                ✕
+              </button>
+
+              <AnimatePresence>
+                {confirmingDelete && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                    transition={{ duration: 0.15 }}
+                    role="alertdialog"
+                    className="absolute right-0 top-full mt-1 z-50 bg-brand-surface border border-brand-muted/30 rounded-xl shadow-xl px-3 py-2 whitespace-nowrap"
+                  >
+                    <p className="text-xs font-bold text-brand-text mb-1.5">
+                      {t('feed.deleteConfirmTitle', 'Delete post?')}
+                    </p>
+                    <div className="flex items-center justify-end gap-3">
+                      <button
+                        onClick={() => setConfirmingDelete(false)}
+                        className="text-xs font-bold text-brand-muted hover:text-brand-text transition-colors"
+                      >
+                        {t('feed.cancel', 'Cancel')}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setConfirmingDelete(false);
+                          onDeletePost(post.id);
+                        }}
+                        className="text-xs font-bold text-white bg-rose-500 hover:bg-rose-600 rounded-full px-2.5 py-1 transition-colors"
+                      >
+                        {t('feed.confirmDelete', 'Delete')}
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           )}
         </div>
 
