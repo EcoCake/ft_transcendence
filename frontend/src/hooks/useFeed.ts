@@ -2,10 +2,11 @@ import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import type { Post, PostAuthor, PostType, PostCreateExtra, ApiPost } from '../types/post';
 import type { CurrentUser } from '../types/user';
 import { parseHashtags } from '../utils/hashtags';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import i18n from '../i18n';
 import { useAuth } from './useAuth';
 import { usePresence } from './usePresence';
+import { useSocket } from './useSocket';
 
 export type SearchFilterType = 'tags' | 'users';
 
@@ -20,8 +21,8 @@ const toPostAuthor = (user: CurrentUser): PostAuthor => ({
   isOnline: true, //were the one looking at the page, so we are online
 });
 
-//backend has no comments/reblog counts on posts yet, those start empty
-//and stay client-side until the endpoints exist
+//backend has no comments on posts yet, those start empty
+//and stay client-side until the endpoint exists
 const toPost = (raw: ApiPost, rebloggedIds: Set<string>, likedIds: Set<string>): Post => ({
   id: raw.id,
   author: raw.author,
@@ -34,10 +35,15 @@ const toPost = (raw: ApiPost, rebloggedIds: Set<string>, likedIds: Set<string>):
   createdAt: raw.createdAt,
   likesCount: raw.likesCount,
   isLiked: likedIds.has(raw.id),
-  reblogsCount: rebloggedIds.has(raw.id) ? 1 : 0,
+  reblogsCount: raw.reblogsCount,
   isReblogged: rebloggedIds.has(raw.id),
   comments: [],
 });
+
+//409 "already liked/reblogged" on a like, or 404 "not found" on an unlike = the server is already in the
+//state we were trying to get to. not a real error, just this tab being behind
+const isAlreadyInState = (err: unknown, wanted: boolean) =>
+  err instanceof ApiError && err.status === (wanted ? 409 : 404);
 
 const errorMessage = (err: unknown) =>
   err instanceof Error ? err.message : i18n.t('common.genericError', 'Something went wrong');
@@ -48,6 +54,7 @@ export const useFeed = () => {
   const currentUser = useMemo(() => toPostAuthor(user as CurrentUser), [user]);
   const userId = user?.id;
   const { isUserOnline } = usePresence();
+  const { socket } = useSocket();
 
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -96,6 +103,32 @@ export const useFeed = () => {
       cancelled = true;
     };
   }, [fetchFeed]);
+
+  //live likes, 2 events from the backend:
+  //post:likes -> new total for a post whenever ANYONE likes/unlikes it, only the number changes
+  //post:likedByMe -> only arrives in OUR tabs: we liked/unliked in another tab, so fill/empty the heart here too
+  //(someone else liking never touches isLiked, your heart only changes from your own clicks)
+  //setPosts((prev) => ...) because these listeners are registered once and would otherwise see old posts
+  useEffect(() => {
+    if (!socket) return;
+    const handleLikes = ({ postId, likesCount }: { postId: string; likesCount: number }) => {
+      setPosts((prev) =>
+        prev.map((post) => (post.id === postId ? { ...post, likesCount } : post))
+      );
+    };
+    const handleLikedByMe = ({ postId, isLiked }: { postId: string; isLiked: boolean }) => {
+      setPosts((prev) =>
+        prev.map((post) => (post.id === postId ? { ...post, isLiked } : post))
+      );
+    };
+    socket.on('post:likes', handleLikes);
+    socket.on('post:likedByMe', handleLikedByMe);
+    return () => {
+      //only our listeners, other hooks on the same socket keep theirs
+      socket.off('post:likes', handleLikes);
+      socket.off('post:likedByMe', handleLikedByMe);
+    };
+  }, [socket]);
 
   //stable ref so toasts auto dismiss timer doesnt restart on every rerender
   const clearError = useCallback(() => setError(null), []);
@@ -201,6 +234,17 @@ export const useFeed = () => {
     }
   };
 
+  //nudge only the count back, used when the server says the like state was already what we wanted
+  const applyLikeCountOnly = (postId: string, up: boolean) => {
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.id === postId
+          ? { ...post, likesCount: Math.max(0, post.likesCount + (up ? 1 : -1)) }
+          : post
+      )
+    );
+  };
+
   const applyLike = (postId: string, isLiked: boolean) => {
     setPosts((prev) =>
       prev.map((post) =>
@@ -228,8 +272,15 @@ export const useFeed = () => {
       if (next) await api.post(`/posts/${postId}/like`);
       else await api.delete(`/posts/${postId}/like`);
     } catch (err) {
-      applyLike(postId, !next);
-      setError(errorMessage(err));
+      if (isAlreadyInState(err, next)) {
+        //this tab was out of date (liked in another tab while our socket was down) the server
+        //says its ALREADY in the state we wanted, so keep the heart as is, only undo our +1/-1
+        //on the count since that like/unlike never actually happened
+        applyLikeCountOnly(postId, !next);
+      } else {
+        applyLike(postId, !next);
+        setError(errorMessage(err));
+      }
     } finally {
       pendingToggles.current.delete(key);
     }
@@ -263,6 +314,16 @@ export const useFeed = () => {
     );
   };
 
+  const applyReblogCountOnly = (postId: string, up: boolean) => {
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.id === postId
+          ? { ...post, reblogsCount: Math.max(0, (post.reblogsCount || 0) + (up ? 1 : -1)) }
+          : post
+      )
+    );
+  };
+
   const applyReblog = (postId: string, isReblogged: boolean) => {
     setPosts((prev) =>
       prev.map((post) =>
@@ -290,8 +351,12 @@ export const useFeed = () => {
       if (next) await api.post(`/reblogs/${postId}`);
       else await api.delete(`/reblogs/${postId}`);
     } catch (err) {
-      applyReblog(postId, !next);
-      setError(errorMessage(err));
+      if (isAlreadyInState(err, next)) {
+        applyReblogCountOnly(postId, !next); //same as likes: already reblogged/unreblogged elsewhere
+      } else {
+        applyReblog(postId, !next);
+        setError(errorMessage(err));
+      }
     } finally {
       pendingToggles.current.delete(key);
     }

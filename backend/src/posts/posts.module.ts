@@ -6,6 +6,7 @@ import { PostsController } from './posts.controller';
 import { UsersModule } from '../users/users.module';
 import { AuthModule } from '../auth/auth.module';
 import { LikesModule } from '../likes/likes.module';
+import { ReblogsModule } from '../reblogs/reblogs.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { LikesModule } from '../likes/likes.module';
     UsersModule,
     AuthModule,
     LikesModule,
+    ReblogsModule,
   ], //AuthModule so JwtAuthGuard can get a JwtService here
   controllers: [PostsController],
   providers: [PostsService],

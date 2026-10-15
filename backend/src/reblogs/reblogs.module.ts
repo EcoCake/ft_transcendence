@@ -11,5 +11,6 @@ import { AuthModule } from '../auth/auth.module';
 	imports: [TypeOrmModule.forFeature([Reblog, Post]), UsersModule, AuthModule],
 	controllers: [ReblogsController],
 	providers: [ReblogsService],
+	exports: [ReblogsService], //posts uses it for reblog counts on the feed
 })
 export class ReblogsModule {}

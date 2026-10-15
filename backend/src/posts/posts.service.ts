@@ -10,6 +10,7 @@ import { CreatePostDto } from './dto/create-post.dto';
 import { UsersService } from '../users/users.service';
 import { User } from '../users/user.entity';
 import { LikesService } from '../likes/likes.service';
+import { ReblogsService } from '../reblogs/reblogs.service';
 
 //what the feed is allowed to show about a posts author NOT the full User row:
 //Post.author is eager loaded so without this GET /api/posts would hand out every
@@ -27,6 +28,7 @@ export interface PublicAuthor {
 export type PostResponse = Omit<Post, 'author'> & {
   author: PublicAuthor;
   likesCount: number;
+  reblogsCount: number;
 };
 
 @Injectable()
@@ -36,6 +38,7 @@ export class PostsService {
     private postsRepository: Repository<Post>,
     private usersService: UsersService,
     private likesService: LikesService,
+    private reblogsService: ReblogsService,
   ) {}
 
   private toPublicAuthor(user: User): PublicAuthor {
@@ -48,8 +51,17 @@ export class PostsService {
     };
   }
 
-  private toResponse(post: Post, likesCount = 0): PostResponse {
-    return { ...post, author: this.toPublicAuthor(post.author), likesCount };
+  private toResponse(
+    post: Post,
+    likesCount = 0,
+    reblogsCount = 0,
+  ): PostResponse {
+    return {
+      ...post,
+      author: this.toPublicAuthor(post.author),
+      likesCount,
+      reblogsCount,
+    };
   }
 
   async create(dto: CreatePostDto, authorId: string): Promise<PostResponse> {
@@ -80,11 +92,18 @@ export class PostsService {
     const posts = await this.postsRepository.find({
       order: { createdAt: 'DESC' },
     });
-    const likeCounts = await this.likesService.countsForPosts(
-      posts.map((post) => post.id),
-    );
+    const postIds = posts.map((post) => post.id);
+    //both count queries are independent so run them at the same time
+    const [likeCounts, reblogCounts] = await Promise.all([
+      this.likesService.countsForPosts(postIds),
+      this.reblogsService.countsForPosts(postIds),
+    ]);
     return posts.map((post) =>
-      this.toResponse(post, likeCounts.get(post.id) ?? 0),
+      this.toResponse(
+        post,
+        likeCounts.get(post.id) ?? 0,
+        reblogCounts.get(post.id) ?? 0,
+      ),
     );
   }
 

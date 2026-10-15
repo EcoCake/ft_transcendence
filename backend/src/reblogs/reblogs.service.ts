@@ -122,4 +122,19 @@ export class ReblogsService {
 		});
 		return reblogs.map((r) => this.toPublicPost(r.post));
 	}
+
+	//same idea as LikesService.countsForPosts: one grouped query for the whole feed instead of
+	//a count per post. posts nobody reblogged arent in the map, callers default to 0
+	async countsForPosts(postIds: string[]): Promise<Map<string, number>>
+	{
+		if (postIds.length === 0) return new Map();
+		const rows = await this.reblogsRepository
+			.createQueryBuilder('r')
+			.select('"r"."postId"', 'postId')
+			.addSelect('COUNT(*)', 'count')
+			.where('"r"."postId" IN (:...postIds)', { postIds })
+			.groupBy('"r"."postId"')
+			.getRawMany<{ postId: string; count: string }>(); //pg returns COUNT as a string (bigint)
+		return new Map(rows.map((r) => [r.postId, Number(r.count)]));
+	}
 }
