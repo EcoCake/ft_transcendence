@@ -3,6 +3,7 @@ import { JwtModule} from '@nestjs/jwt';
 import { UsersModule } from '../users/users.module';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { SESSION_TTL_SECONDS } from './session.config';
 
 @Module({
 	imports: 
@@ -10,7 +11,7 @@ import { AuthController } from './auth.controller';
 		UsersModule,
 		JwtModule.register({
 			secret: process.env.JWT_SECRET,
-			signOptions: { expiresIn: '1h' },
+			signOptions: { expiresIn: SESSION_TTL_SECONDS }, //a number here means seconds
 		}),
 	],
 	controllers: [AuthController],

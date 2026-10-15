@@ -10,6 +10,7 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 import type { RequestWithUser } from './jwt-auth.guard';
 import { UpdateProfileDto } from '../users/dto/update-profile.dto';
 import { Throttle } from '@nestjs/throttler';
+import { SESSION_TTL_SECONDS } from './session.config';
 
 //shared between login (sets it) and logout (clears it), same options both times so the
 //browser actually recognizes its the same cookie and overwrites/expires it correctly
@@ -18,6 +19,8 @@ const ACCESS_TOKEN_COOKIE_OPTIONS = {
 	secure: true, //https only
 	sameSite: 'strict' as const, //against CSRF, so no hidden req thru other sites
 };
+
+const SESSION_COOKIE_MAX_AGE = SESSION_TTL_SECONDS * 1000; //cookie maxAge is in ms, jwt expiresIn in seconds
 
 @Controller('auth')
 export class AuthController {
@@ -46,7 +49,7 @@ export class AuthController {
 
 		res.cookie('access_token', result.access_token, {
 			...ACCESS_TOKEN_COOKIE_OPTIONS,
-			maxAge: 3600000, // 1 hour, matches JWT expiresIn in authmod
+			maxAge: SESSION_COOKIE_MAX_AGE, //same length as the jwt inside it, see session.config.ts
 		});
 
 		return { message: 'Login successful' };
@@ -59,7 +62,7 @@ export class AuthController {
 
 		res.cookie('access_token', access_token, {
 			...ACCESS_TOKEN_COOKIE_OPTIONS,
-			maxAge: 3600000,
+			maxAge: SESSION_COOKIE_MAX_AGE,
 		});
 
 		return { message: 'Login successful' };
