@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
@@ -8,6 +9,7 @@ import { QueryFailedError, Repository } from 'typeorm';
 import { Like } from './like.entity';
 import { Post } from '../posts/post.entity';
 import { UsersService } from '../users/users.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 
 const PG_UNIQUE_VIOLATION = '23505';
 
@@ -19,7 +21,29 @@ export class LikesService {
     @InjectRepository(Post)
     private postsRepository: Repository<Post>,
     private usersService: UsersService,
+    private realtime: RealtimeGateway,
   ) {}
+
+  private readonly logger = new Logger(LikesService.name);
+
+  //db first, socket second: only called after the like/unlike is actually saved
+  //not awaited by the callers: the like already worked, so a failed announcement just gets logged
+  //instead of turning a successful like into an error for the user
+  //2 events: post:likedByMe -> only to the room of the user who clicked (all THEIR tabs, nobody else) so their
+  //heart fills/empties in every tab. otherwise tab 2 still thinks its not liked and sends a 2nd like
+  //post:likes -> to everyone, the new TOTAL not +1/-1, so a tab that missed an event or already
+  //updated itself (the person who clicked) just ends up with the right number instead of counting twice
+  private async announceLike(
+    postId: string,
+    userId: string,
+    isLiked: boolean,
+  ): Promise<void> {
+    this.realtime.emitToUser(userId, 'post:likedByMe', { postId, isLiked });
+    const likesCount = await this.likesRepository.count({
+      where: { post: { id: postId } },
+    });
+    this.realtime.emitToAll('post:likes', { postId, likesCount });
+  }
 
   async like(postId: string, userId: string): Promise<{ message: string }> {
     const post = await this.postsRepository.findOne({ where: { id: postId } });
@@ -54,6 +78,9 @@ export class LikesService {
       }
       throw err;
     }
+    this.announceLike(postId, userId, true).catch((err) =>
+      this.logger.error(err),
+    );
     return { message: 'post liked' };
   }
 
@@ -66,6 +93,9 @@ export class LikesService {
     }
 
     await this.likesRepository.remove(existing);
+    this.announceLike(postId, userId, false).catch((err) =>
+      this.logger.error(err),
+    );
     return { message: 'post unliked' };
   }
 
