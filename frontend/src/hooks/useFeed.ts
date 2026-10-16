@@ -45,6 +45,11 @@ const toPost = (raw: ApiPost, rebloggedIds: Set<string>, likedIds: Set<string>):
 const isAlreadyInState = (err: unknown, wanted: boolean) =>
   err instanceof ApiError && err.status === (wanted ? 409 : 404);
 
+//new post goes on top unless its already there: our own post arrives twice, once from the
+//POST response and once from the socket, and either one can come first
+const prependPost = (prev: Post[], raw: ApiPost): Post[] =>
+  prev.some((p) => p.id === raw.id) ? prev : [toPost(raw, new Set(), new Set()), ...prev];
+
 const errorMessage = (err: unknown) =>
   err instanceof Error ? err.message : i18n.t('common.genericError', 'Something went wrong');
 
@@ -127,6 +132,17 @@ export const useFeed = () => {
       //only our listeners, other hooks on the same socket keep theirs
       socket.off('post:likes', handleLikes);
       socket.off('post:likedByMe', handleLikedByMe);
+    };
+  }, [socket]);
+
+  //live new posts: anyone posts -> it shows up on top of every open feed, no refresh.
+  //a brand new post cant be liked/reblogged by us yet, so both start empty in toPost
+  useEffect(() => {
+    if (!socket) return;
+    const handleCreated = (raw: ApiPost) => setPosts((prev) => prependPost(prev, raw));
+    socket.on('post:created', handleCreated);
+    return () => {
+      socket.off('post:created', handleCreated);
     };
   }, [socket]);
 
@@ -217,7 +233,7 @@ export const useFeed = () => {
         linkUrl: extra?.linkUrl,
         quoteAttribution: extra?.quoteAttribution,
       });
-      setPosts((prev) => [toPost(created, new Set(), new Set()), ...prev]);
+      setPosts((prev) => prependPost(prev, created));
     } catch (err) {
       setError(errorMessage(err));
       throw err;
