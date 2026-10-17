@@ -45,6 +45,18 @@ const toPost = (raw: ApiPost, rebloggedIds: Set<string>, likedIds: Set<string>):
 const isAlreadyInState = (err: unknown, wanted: boolean) =>
   err instanceof ApiError && err.status === (wanted ? 409 : 404);
 
+//new post goes on top unless its already there: our own post arrives twice, once from the
+//POST response and once from the socket, and either one can come first
+const prependPost = (prev: Post[], raw: ApiPost): Post[] =>
+  prev.some((p) => p.id === raw.id) ? prev : [toPost(raw, new Set(), new Set()), ...prev];
+
+//fresh posts from the server, but keep each posts comments from what we already had:
+//comments only live in the browser for now (no backend yet), a plain replace would wipe them
+const keepLocalComments = (prev: Post[], loaded: Post[]): Post[] => {
+  const commentsById = new Map(prev.map((p) => [p.id, p.comments]));
+  return loaded.map((p) => ({ ...p, comments: commentsById.get(p.id) ?? p.comments }));
+};
+
 const errorMessage = (err: unknown) =>
   err instanceof Error ? err.message : i18n.t('common.genericError', 'Something went wrong');
 
@@ -129,6 +141,42 @@ export const useFeed = () => {
       socket.off('post:likedByMe', handleLikedByMe);
     };
   }, [socket]);
+
+  //live new + deleted posts: anyone posts -> it shows up on top of every open feed, someone deletes
+  //-> it disappears from every open feed, no refresh either way.
+  //a brand new post cant be liked/reblogged by us yet, so both start empty in toPost.
+  //removing is safe to do twice, so our own delete (deletePost already filters it out after the
+  //http answer) doesnt care if the socket event comes in too
+  useEffect(() => {
+    if (!socket) return;
+    const handleCreated = (raw: ApiPost) => setPosts((prev) => prependPost(prev, raw));
+    const handleDeleted = ({ postId }: { postId: string }) =>
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+    socket.on('post:created', handleCreated);
+    socket.on('post:deleted', handleDeleted);
+    return () => {
+      socket.off('post:created', handleCreated);
+      socket.off('post:deleted', handleDeleted);
+    };
+  }, [socket]);
+
+  //catch up after a reconnect: while the socket was down (wifi drop, backend restart) we missed
+  //every event and socket.io doesnt replay old ones so we ask the db again once we are back it has
+  //everything we need: new/deleted posts, current counts, our current likes 
+  //'reconnect' lives on socket.io and only fires on a reconnect not the first one,
+  //so this never adds an extra fetch on page load
+  useEffect(() => {
+    if (!socket) return;
+    const handleReconnect = () => {
+      fetchFeed()
+        .then((loaded) => setPosts((prev) => keepLocalComments(prev, loaded)))
+        .catch((err) => setError(errorMessage(err)));
+    };
+    socket.io.on('reconnect', handleReconnect);
+    return () => {
+      socket.io.off('reconnect', handleReconnect);
+    };
+  }, [socket, fetchFeed]);
 
   //stable ref so toasts auto dismiss timer doesnt restart on every rerender
   const clearError = useCallback(() => setError(null), []);
@@ -217,7 +265,7 @@ export const useFeed = () => {
         linkUrl: extra?.linkUrl,
         quoteAttribution: extra?.quoteAttribution,
       });
-      setPosts((prev) => [toPost(created, new Set(), new Set()), ...prev]);
+      setPosts((prev) => prependPost(prev, created));
     } catch (err) {
       setError(errorMessage(err));
       throw err;

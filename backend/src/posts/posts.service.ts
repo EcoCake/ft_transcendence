@@ -11,6 +11,7 @@ import { UsersService } from '../users/users.service';
 import { User } from '../users/user.entity';
 import { LikesService } from '../likes/likes.service';
 import { ReblogsService } from '../reblogs/reblogs.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 
 //what the feed is allowed to show about a posts author NOT the full User row:
 //Post.author is eager loaded so without this GET /api/posts would hand out every
@@ -39,6 +40,7 @@ export class PostsService {
     private usersService: UsersService,
     private likesService: LikesService,
     private reblogsService: ReblogsService,
+    private realtime: RealtimeGateway,
   ) {}
 
   private toPublicAuthor(user: User): PublicAuthor {
@@ -84,7 +86,11 @@ export class PostsService {
     });
 
     const saved = await this.postsRepository.save(post);
-    return this.toResponse(saved);
+    const response = this.toResponse(saved);
+    //db first, socket second: everyone elses feed gets the new post on top without a refresh.
+    //same public shape as GET /posts (toPublicAuthor) so no email or other private fields go out
+    this.realtime.emitToAll('post:created', response);
+    return response;
   }
 
   async findAll(): Promise<PostResponse[]> {
@@ -118,5 +124,7 @@ export class PostsService {
       throw new ForbiddenException('not your post');
     }
     await this.postsRepository.remove(post);
+    //postId from the param, not post.id: typeorm's remove() clears the id on the entity it removed
+    this.realtime.emitToAll('post:deleted', { postId });
   }
 }

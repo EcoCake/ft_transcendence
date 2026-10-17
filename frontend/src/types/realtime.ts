@@ -1,4 +1,5 @@
 import type { Socket } from 'socket.io-client';
+import type { ApiPost } from './post';
 
 //every event the backend pushes to us (backend/src/realtime/realtime.gateway.ts)
 //typing them means socket.on('presence:update', (data) => ...) knows what data looks like
@@ -7,6 +8,8 @@ export interface ServerToClientEvents {
   'presence:update': (data: { userId: string; isOnline: boolean }) => void; //someone came online / went offline
   'post:likes': (data: { postId: string; likesCount: number }) => void; //someone liked/unliked, new total for that post
   'post:likedByMe': (data: { postId: string; isLiked: boolean }) => void; //YOU liked/unliked in another tab, only sent to your own tabs
+  'post:created': (post: ApiPost) => void; //someone posted, same shape as GET /posts
+  'post:deleted': (data: { postId: string }) => void; //a post got deleted remove it everywhere
 }
 
 //events we send to the backend, none yet (chat will add some)
