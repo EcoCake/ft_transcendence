@@ -8,6 +8,7 @@ import { PostsModule } from './posts/posts.module';
 import { FollowsModule } from './follows/follows.module';
 import { ReblogsModule } from './reblogs/reblogs.module';
 import { LikesModule } from './likes/likes.module';
+import { CommentsModule } from './comments/comments.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
@@ -26,6 +27,7 @@ import { APP_GUARD } from '@nestjs/core';
     FollowsModule,
     ReblogsModule,
     LikesModule,
+    CommentsModule,
     RealtimeModule,
     ThrottlerModule.forRoot([{ //default rate limit rule
       ttl: 60000, //60sec in millisec
