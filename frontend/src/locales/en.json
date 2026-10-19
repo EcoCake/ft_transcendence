@@ -29,7 +29,8 @@
     "haveAccount": "Already have an account? Log in",
     "backToLogin": "Back to login",
     "sessionErrorTitle": "Can't reach the server",
-    "sessionErrorBody": "Something went wrong on our end. Please try again in a moment."
+    "sessionErrorBody": "Something went wrong on our end. Please try again in a moment.",
+    "sessionExpired": "Your session expired, please log in again."
   },
   "composer": {
     "placeholder": "What's on your mind?",

@@ -23,6 +23,22 @@ const extractMessage = (body: unknown, fallback: string): string => {
   return fallback;
 };
 
+//set by AuthProvider. called when a request gets a 401 in the middle of a session, which means
+//the login cookie/jwt ran out (or got invalid) -> log out locally and show "session expired"
+let onSessionExpired: (() => void) | null = null;
+export const setSessionExpiredHandler = (handler: (() => void) | null) => {
+  onSessionExpired = handler;
+};
+
+//routes where a 401 means something else, NOT an expired session:
+//wrong password / bad 2fa code, not logged in yet (the startup /auth/me check), already logging out
+const isAuthEntryRoute = (method: string, path: string) =>
+  path === '/auth/login' ||
+  path === '/auth/2fa/login' ||
+  path === '/auth/register' ||
+  path === '/auth/logout' ||
+  (method === 'GET' && path === '/auth/me');
+
 const request = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
   const res = await fetch(`${API_BASE}${path}`, {
     method,
@@ -36,6 +52,7 @@ const request = async <T>(method: string, path: string, body?: unknown): Promise
   const data: unknown = text ? JSON.parse(text) : undefined;
 
   if (!res.ok) {
+    if (res.status === 401 && !isAuthEntryRoute(method, path)) onSessionExpired?.();
     throw new ApiError(res.status, extractMessage(data, res.statusText));
   }
   return data as T;
