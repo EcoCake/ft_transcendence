@@ -8,7 +8,7 @@ import type { AppSocket } from '../../types/realtime';
 //ONE socket for the whole app, opened when someone logs in and closed on logout
 //features (presence, likes, notifications, chat) all listen on this same socket instead of opening their own
 export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
+  const { user, expireSession } = useAuth();
   const userId = user?.id;
 
   const [socket, setSocket] = useState<AppSocket | null>(null);
@@ -27,8 +27,15 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setSocket(s);
       setIsConnected(true);
     });
-    //socket.io retries by itself after a network drop, on reconnect the backend sends a fresh snapshot
-    s.on('disconnect', () => setIsConnected(false));
+    //socket.io retries by itself after a network drop, on reconnect the backend sends a fresh snapshot.
+    //'io server disconnect' is different: the BACKEND kicked us on purpose (jwt expired or invalid, see
+    //handleConnection + the expiry timer in the gateway). socket.io doesnt retry that one, and the
+    //session is over anyway -> log out locally so the user lands on login with "session expired"
+    //a backend restart or wifi drop has another reason ('transport close') and just reconnects
+    s.on('disconnect', (reason) => {
+      setIsConnected(false);
+      if (reason === 'io server disconnect') expireSession();
+    });
 
     s.on('presence:snapshot', ({ userIds }) => setOnlineUserIds(new Set(userIds)));
     s.on('presence:update', ({ userId: changedId, isOnline }) => {
@@ -47,7 +54,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setSocket(null);
       setOnlineUserIds(new Set());
     };
-  }, [userId]);
+  }, [userId, expireSession]);
 
   const value = useMemo<SocketContextValue>(
     () => ({ socket, isConnected, onlineUserIds }),

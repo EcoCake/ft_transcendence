@@ -8,6 +8,9 @@ export interface AuthContextValue {
   isLoading: boolean;
   //true when /auth/me failed for a reason other than 401 (backend down etc)
   sessionError: boolean;
+  //true after the session ran out mid-use (401 or socket kicked), login page shows "session expired"
+  sessionExpired: boolean;
+  expireSession: () => void;
   checkSession: () => Promise<void>;
   login: (email: string, password: string) => Promise<LoginOutcome>;
   loginWithTwoFactor: (tempToken: string, code: string) => Promise<void>;

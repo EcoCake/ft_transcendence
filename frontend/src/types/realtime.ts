@@ -8,6 +8,8 @@ export interface ServerToClientEvents {
   'presence:update': (data: { userId: string; isOnline: boolean }) => void; //someone came online / went offline
   'post:likes': (data: { postId: string; likesCount: number }) => void; //someone liked/unliked, new total for that post
   'post:likedByMe': (data: { postId: string; isLiked: boolean }) => void; //YOU liked/unliked in another tab, only sent to your own tabs
+  'post:reblogs': (data: { postId: string; reblogsCount: number }) => void; //someone reblogged/unreblogged, new total for that post
+  'post:rebloggedByMe': (data: { postId: string; isReblogged: boolean }) => void; //YOU reblogged/unreblogged in another tab, only sent to your own tabs
   'post:created': (post: ApiPost) => void; //someone posted, same shape as GET /posts
   'post:deleted': (data: { postId: string }) => void; //a post got deleted remove it everywhere
 }

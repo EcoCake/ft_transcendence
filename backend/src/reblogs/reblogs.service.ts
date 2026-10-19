@@ -1,10 +1,11 @@
-import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Reblog } from './reblog.entity';
 import { Post } from '../posts/post.entity';
 import { User } from '../users/user.entity';
 import { UsersService } from '../users/users.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 
 export interface PublicUser {
 	id: string;
@@ -39,8 +40,24 @@ export class ReblogsService {
 		private reblogsRepository: Repository<Reblog>,
 		@InjectRepository(Post)
 		private postsRepository: Repository<Post>,
-		private usersService: UsersService
+		private usersService: UsersService,
+		private realtime: RealtimeGateway,
 	) {}
+
+	private readonly logger = new Logger(ReblogsService.name);
+
+	//same as LikesService.announceLike, db first, socket second:
+	//post:rebloggedByMe -> only the room of the user who clicked, so the button turns green/grey in all THEIR tabs
+	//post:reblogs -> everyone, the new TOTAL not +1/-1 so nobody counts twice
+	//not awaited by the callers: the reblog already worked, a failed announcement only gets logged
+	private async announceReblog(postId: string, userId: string, isReblogged: boolean): Promise<void>
+	{
+		this.realtime.emitToUser(userId, 'post:rebloggedByMe', { postId, isReblogged });
+		const reblogsCount = await this.reblogsRepository.count({
+			where: { post: { id: postId } },
+		});
+		this.realtime.emitToAll('post:reblogs', { postId, reblogsCount });
+	}
 
 	private toPublicUser(user: User): PublicUser {
 		return {
@@ -94,6 +111,7 @@ export class ReblogsService {
 
 		const reblog = this.reblogsRepository.create({ user, post});
 		const saved = await this.reblogsRepository.save(reblog);
+		this.announceReblog(postId, userId, true).catch((err) => this.logger.error(err));
 		return this.toPublicReblog(saved);
 	}
 
@@ -105,6 +123,7 @@ export class ReblogsService {
 			throw new NotFoundException('reblog not found');
 		}
 			await this.reblogsRepository.remove(existing);
+		this.announceReblog(postId, userId, false).catch((err) => this.logger.error(err));
 	}
 
 	async findReblogsOfPost(postId: string): Promise<PublicUser[]> 

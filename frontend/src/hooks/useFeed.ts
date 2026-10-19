@@ -142,6 +142,29 @@ export const useFeed = () => {
     };
   }, [socket]);
 
+  //live reblogs, exact same idea as above:
+  //post:reblogs -> new total whenever ANYONE reblogs/unreblogs, only the number changes
+  //post:rebloggedByMe -> only in OUR tabs, turns the reblog button green/grey here too
+  useEffect(() => {
+    if (!socket) return;
+    const handleReblogs = ({ postId, reblogsCount }: { postId: string; reblogsCount: number }) => {
+      setPosts((prev) =>
+        prev.map((post) => (post.id === postId ? { ...post, reblogsCount } : post))
+      );
+    };
+    const handleRebloggedByMe = ({ postId, isReblogged }: { postId: string; isReblogged: boolean }) => {
+      setPosts((prev) =>
+        prev.map((post) => (post.id === postId ? { ...post, isReblogged } : post))
+      );
+    };
+    socket.on('post:reblogs', handleReblogs);
+    socket.on('post:rebloggedByMe', handleRebloggedByMe);
+    return () => {
+      socket.off('post:reblogs', handleReblogs);
+      socket.off('post:rebloggedByMe', handleRebloggedByMe);
+    };
+  }, [socket]);
+
   //live new + deleted posts: anyone posts -> it shows up on top of every open feed, someone deletes
   //-> it disappears from every open feed, no refresh either way.
   //a brand new post cant be liked/reblogged by us yet, so both start empty in toPost.

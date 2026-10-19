@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { api, ApiError } from '../../lib/api';
+import { api, ApiError, setSessionExpiredHandler } from '../../lib/api';
 import { AuthContext } from '../../hooks/authContext';
 import type { AuthContextValue, LoginOutcome } from '../../hooks/authContext';
 import type { CurrentUser, LoginResult, UpdateProfilePayload } from '../../types/user';
@@ -21,11 +21,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionError, setSessionError] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   //errors propagate to the caller (login form, 2fa settings) so they can show them
   const refreshUser = useCallback(async () => {
-    setUser(await fetchMe());
+    const me = await fetchMe();
+    setUser(me);
+    if (me) setSessionExpired(false); //logged in again, the "session expired" note can go
   }, []);
+
+  //the session ran out while the app was open (a 401 mid-use or the backend kicked our socket
+  //at jwt expiry). drop the user locally -> RequireAuth sends us to /login which shows why
+  //safe to call several times (a few requests can 401 at once + the socket)
+  const expireSession = useCallback(() => {
+    setUser(null);
+    setSessionExpired(true);
+  }, []);
+
+  //let api.ts call expireSession on a mid-session 401, from anywhere in the app
+  useEffect(() => {
+    setSessionExpiredHandler(expireSession);
+    return () => setSessionExpiredHandler(null);
+  }, [expireSession]);
 
   //initial session check, also what the retry button on the error screen runs
   const checkSession = useCallback(async () => {
@@ -91,6 +108,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = useCallback(async () => {
     await api.post('/auth/logout');
     setUser(null);
+    setSessionExpired(false); //logged out on purpose, not expired
   }, []);
 
   const updateProfile = useCallback(async (data: UpdateProfilePayload) => {
@@ -102,6 +120,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       user,
       isLoading,
       sessionError,
+      sessionExpired,
+      expireSession,
       checkSession,
       login,
       loginWithTwoFactor,
@@ -110,7 +130,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateProfile,
       refreshUser,
     }),
-    [user, isLoading, sessionError, checkSession, login, loginWithTwoFactor, register, logout, updateProfile, refreshUser]
+    [user, isLoading, sessionError, sessionExpired, expireSession, checkSession, login, loginWithTwoFactor, register, logout, updateProfile, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
