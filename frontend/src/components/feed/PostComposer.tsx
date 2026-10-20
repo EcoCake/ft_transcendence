@@ -250,8 +250,8 @@ export const PostComposer: React.FC<PostComposerProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-brand-muted/15 pt-4">
-          <div className="flex items-center gap-3 flex-1 max-w-sm">
+        <div className="flex items-center justify-between gap-3 border-t border-brand-muted/15 pt-4">
+          <div className="flex items-center gap-3 flex-1 min-w-0 max-w-sm">
             <input
               ref={fileInputRef}
               type="file"
@@ -292,12 +292,12 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                     : t('composer.addTag', 'Add tags (press Enter)')
                 }
                 maxLength={24}
-                className="bg-transparent text-xs text-brand-text placeholder:text-brand-muted/60 focus:outline-none w-full disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-transparent text-xs text-brand-text placeholder:text-brand-muted/60 focus:outline-none w-full min-w-0 text-ellipsis disabled:opacity-50 disabled:cursor-not-allowed"
               />
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 shrink-0">
             <span
               className={`text-xs font-mono ${
                 remainingChars <= 30

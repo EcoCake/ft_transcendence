@@ -132,5 +132,13 @@
     "followers_other": "followers",
     "following_one": "following",
     "following_other": "following"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications yet",
+    "liked": "liked your post",
+    "reblogged": "reblogged your post",
+    "followed": "started following you"
   }
 }

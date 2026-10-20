@@ -4,6 +4,8 @@ import { Repository } from 'typeorm';
 import { Follow } from './follow.entity';
 import { UsersService } from '../users/users.service';
 import { User } from '../users/user.entity';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/notification.entity';
 
 //same system as in postservice since eager
 export interface PublicUser {
@@ -19,6 +21,7 @@ export class FollowsService {
 		@InjectRepository(Follow)
 		private followsRepository: Repository<Follow>,
 		private usersService: UsersService,
+		private notifications: NotificationsService,
 	) {}
 
 	private toPublicUser(user: User): PublicUser {
@@ -53,6 +56,7 @@ export class FollowsService {
 
 		const follow = this.followsRepository.create({follower, followed});
 		const saved = await this.followsRepository.save(follow);
+		this.notifications.notify(followedId, followerId, NotificationType.FOLLOW);
 		return {
 			follower: this.toPublicUser(saved.follower),
 			followed: this.toPublicUser(saved.followed),
@@ -69,6 +73,7 @@ export class FollowsService {
 			throw new NotFoundException('not following this user');
 		}
 		await this.followsRepository.remove(existing);
+		this.notifications.retract(followedId, followerId, NotificationType.FOLLOW);
 	}
 
 	async findFollowers(userId: string): Promise<PublicUser[]> 

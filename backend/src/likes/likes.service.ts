@@ -10,6 +10,8 @@ import { Like } from './like.entity';
 import { Post } from '../posts/post.entity';
 import { UsersService } from '../users/users.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/notification.entity';
 
 const PG_UNIQUE_VIOLATION = '23505';
 
@@ -22,6 +24,7 @@ export class LikesService {
     private postsRepository: Repository<Post>,
     private usersService: UsersService,
     private realtime: RealtimeGateway,
+    private notifications: NotificationsService,
   ) {}
 
   private readonly logger = new Logger(LikesService.name);
@@ -81,12 +84,19 @@ export class LikesService {
     this.announceLike(postId, userId, true).catch((err) =>
       this.logger.error(err),
     );
+    this.notifications.notify(
+      post.author.id,
+      userId,
+      NotificationType.LIKE,
+      postId,
+    );
     return { message: 'post liked' };
   }
 
   async unlike(postId: string, userId: string): Promise<{ message: string }> {
     const existing = await this.likesRepository.findOne({
       where: { post: { id: postId }, user: { id: userId } },
+      relations: { post: true }, //post (and its eager author) to know whose notification to retract
     });
     if (!existing) {
       throw new NotFoundException('like not found');
@@ -95,6 +105,12 @@ export class LikesService {
     await this.likesRepository.remove(existing);
     this.announceLike(postId, userId, false).catch((err) =>
       this.logger.error(err),
+    );
+    this.notifications.retract(
+      existing.post.author.id,
+      userId,
+      NotificationType.LIKE,
+      postId,
     );
     return { message: 'post unliked' };
   }

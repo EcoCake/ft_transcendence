@@ -9,6 +9,7 @@ import { FollowsModule } from './follows/follows.module';
 import { ReblogsModule } from './reblogs/reblogs.module';
 import { LikesModule } from './likes/likes.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 
@@ -27,6 +28,7 @@ import { APP_GUARD } from '@nestjs/core';
     ReblogsModule,
     LikesModule,
     RealtimeModule,
+    NotificationsModule,
     ThrottlerModule.forRoot([{ //default rate limit rule
       ttl: 60000, //60sec in millisec
       limit: 100, //100 req per ip per window as default, 10 was too low for feed + strictmode double fetches. sensitive routes get stricter @Throttle
