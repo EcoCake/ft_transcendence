@@ -23,6 +23,7 @@ services:
     volumes:
       - ./backend:/usr/src/app
       - /usr/src/app/node_modules
+      - uploads:/usr/src/app/uploads
     # no host port on purpose: all traffic goes thru caddy, otherwise anyone hitting :3000 directly
     # can fake X-Forwarded-For (we trust 1 proxy hop) and dodge the rate limits
     environment:
@@ -65,3 +66,4 @@ volumes:
   # --- NEW CADDY VOLUMES ---
   caddy_data:
   caddy_config:
+  uploads:

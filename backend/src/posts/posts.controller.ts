@@ -8,11 +8,17 @@ import {
   Body,
   UseGuards,
   Req,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
 import { PostsService } from './posts.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { RequestWithUser } from '../auth/jwt-auth.guard';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Express } from 'express';
+import { multerConfig } from '../multer.config';
 
 @Controller('posts')
 export class PostsController {
@@ -38,4 +44,14 @@ export class PostsController {
     await this.postsService.remove(id, req.user.sub);
     return { message: 'post deleted' };
   }
+  
+  //saves image and hands back link
+  @UseGuards(JwtAuthGuard) 
+  @Post('upload-image')
+  @UseInterceptors(FileInterceptor('file', multerConfig)) //same as ina uth controller, makes file go thru filters
+  async uploadPostImage(@UploadedFile() file: Express.Multer.File) {
+	  if (!file) 
+      throw new BadRequestException('no file uploaded');
+	  return { imageUrl: `/uploads/${file.filename}` };
+}
 }

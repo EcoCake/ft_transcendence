@@ -11,6 +11,10 @@ import type { RequestWithUser } from './jwt-auth.guard';
 import { UpdateProfileDto } from '../users/dto/update-profile.dto';
 import { Throttle } from '@nestjs/throttler';
 import { SESSION_TTL_SECONDS } from './session.config';
+import { UseInterceptors, UploadedFile } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Express } from 'express';
+import { multerConfig } from '../multer.config';
 
 //shared between login (sets it) and logout (clears it), same options both times so the
 //browser actually recognizes its the same cookie and overwrites/expires it correctly
@@ -111,5 +115,27 @@ export class AuthController {
 	async disableTwoFactor(@Body() dto: Verify2faDto, @Req() req: RequestWithUser) {
 		return this.authService.disableTwoFactor(req.user.sub, dto.code);
 	}
+
+	@UseGuards(JwtAuthGuard)
+	@Post('me/avatar')
+	@UseInterceptors(FileInterceptor('file', multerConfig)) //forces file to go thru file filter in multer.config
+	async uploadAvatar(@UploadedFile() file: Express.Multer.File, @Req() req: RequestWithUser) {
+		if (!file) 
+			throw new BadRequestException('no file uploaded');
+		const avatarUrl = `/uploads/${file.filename}`;
+		await this.usersService.updateProf(req.user.sub, { avatarUrl });
+		return { avatarUrl };
+	}
+
+	@UseGuards(JwtAuthGuard)
+	@Post('me/banner')
+	@UseInterceptors(FileInterceptor('file', multerConfig))
+	async uploadBanner(@UploadedFile() file: Express.Multer.File, @Req() req: RequestWithUser) {
+		if (!file) 
+			throw new BadRequestException('no file uploaded');
+		const bannerUrl = `/uploads/${file.filename}`;
+		await this.usersService.updateProf(req.user.sub, { bannerUrl });
+		return { bannerUrl };
+}
 
 }
