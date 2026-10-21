@@ -6,6 +6,8 @@ import { Post } from '../posts/post.entity';
 import { User } from '../users/user.entity';
 import { UsersService } from '../users/users.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/notification.entity';
 
 export interface PublicUser {
 	id: string;
@@ -42,6 +44,7 @@ export class ReblogsService {
 		private postsRepository: Repository<Post>,
 		private usersService: UsersService,
 		private realtime: RealtimeGateway,
+		private notifications: NotificationsService,
 	) {}
 
 	private readonly logger = new Logger(ReblogsService.name);
@@ -112,6 +115,7 @@ export class ReblogsService {
 		const reblog = this.reblogsRepository.create({ user, post});
 		const saved = await this.reblogsRepository.save(reblog);
 		this.announceReblog(postId, userId, true).catch((err) => this.logger.error(err));
+		this.notifications.notify(post.author.id, userId, NotificationType.REBLOG, postId);
 		return this.toPublicReblog(saved);
 	}
 
@@ -124,6 +128,8 @@ export class ReblogsService {
 		}
 			await this.reblogsRepository.remove(existing);
 		this.announceReblog(postId, userId, false).catch((err) => this.logger.error(err));
+		//existing.post is eager (with its eager author) so we know whose notification to take back
+		this.notifications.retract(existing.post.author.id, userId, NotificationType.REBLOG, postId);
 	}
 
 	async findReblogsOfPost(postId: string): Promise<PublicUser[]> 

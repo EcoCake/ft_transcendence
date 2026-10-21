@@ -136,5 +136,13 @@
 "following_few": "подписки",
 "following_many": "подписок",
 "following_other": "подписки"
+},
+"notifications": {
+"title": "Уведомления",
+"markAllRead": "Прочитать все",
+"empty": "Уведомлений пока нет",
+"liked": "оценил(а) ваш пост",
+"reblogged": "сделал(а) реблог вашего поста",
+"followed": "подписался(-ась) на вас"
 }
 }
