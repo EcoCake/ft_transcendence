@@ -240,3 +240,6 @@ curl -k -c cookies.txt -X POST https://localhost/api/auth/2fa/login \
 # 7. Confirm you're logged in
 curl -k -b cookies.txt https://localhost/api/auth/me
 ==========================================================================
+
+//check whats on upload
+docker compose exec backend ls -l uploads 

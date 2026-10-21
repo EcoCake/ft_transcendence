@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Res, Req, UseGuards, Patch, BadRequestException } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
+import { Controller, Post, Get, Body, Res, Req, UseGuards, Patch, BadRequestException, NotFoundException } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
 import type { Response } from 'express'; //res to manip http response instead of letting nest do it, response to see methods/properties
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
@@ -15,6 +15,8 @@ import { UseInterceptors, UploadedFile } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Express } from 'express';
 import { multerConfig } from '../multer.config';
+import { unlink } from 'fs/promises';
+import { join } from 'path';
 
 //shared between login (sets it) and logout (clears it), same options both times so the
 //browser actually recognizes its the same cookie and overwrites/expires it correctly
@@ -118,24 +120,57 @@ export class AuthController {
 
 	@UseGuards(JwtAuthGuard)
 	@Post('me/avatar')
-	@UseInterceptors(FileInterceptor('file', multerConfig)) //forces file to go thru file filter in multer.config
+	@UseInterceptors(FileInterceptor('file', multerConfig))
 	async uploadAvatar(@UploadedFile() file: Express.Multer.File, @Req() req: RequestWithUser) {
 		if (!file) 
 			throw new BadRequestException('no file uploaded');
+
+		const user = await this.usersService.findById(req.user.sub);
+		if (!user)
+			throw new NotFoundException('user not found');
+
+		if (user.avatarUrl) { //if they swap pfps we need to delete old image
+			const oldFileName = user.avatarUrl.split('/').pop() || '';  // extract just filename (e.g. "12345.jpg" from "/uploads/12345.jpg")
+			const oldFilePath = join(process.cwd(), 'uploads', oldFileName); //cant give url else will search wrong place (absolute path)
+			
+			try {
+				await unlink(oldFilePath); // unlink deletes from disk
+			} catch (error) {
+				console.error('Failed to delete old avatar:', error.message);
+			}
+		}
+
+		//Save the new URL to the database
 		const avatarUrl = `/uploads/${file.filename}`;
 		await this.usersService.updateProf(req.user.sub, { avatarUrl });
+		
 		return { avatarUrl };
 	}
 
+	//banner got exact same system as avatar
 	@UseGuards(JwtAuthGuard)
 	@Post('me/banner')
 	@UseInterceptors(FileInterceptor('file', multerConfig))
 	async uploadBanner(@UploadedFile() file: Express.Multer.File, @Req() req: RequestWithUser) {
-		if (!file) 
-			throw new BadRequestException('no file uploaded');
+		if (!file) throw new BadRequestException('no file uploaded');
+
+		const user = await this.usersService.findById(req.user.sub);
+		if (!user)
+			throw new NotFoundException('user not found');
+		if (user.bannerUrl) {
+			const oldFileName = user.bannerUrl.split('/').pop() || ''; 
+			const oldFilePath = join(process.cwd(), 'uploads', oldFileName);
+			
+			try {
+				await unlink(oldFilePath);
+			} catch (error) {
+				console.error('Failed to delete old banner:', error.message);
+			}
+		}
+
 		const bannerUrl = `/uploads/${file.filename}`;
 		await this.usersService.updateProf(req.user.sub, { bannerUrl });
+		
 		return { bannerUrl };
-}
-
+	}
 }
