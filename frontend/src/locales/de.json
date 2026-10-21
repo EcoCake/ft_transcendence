@@ -29,7 +29,8 @@
     "haveAccount": "Schon ein Konto? Anmelden",
     "backToLogin": "Zurück zur Anmeldung",
     "sessionErrorTitle": "Server nicht erreichbar",
-    "sessionErrorBody": "Bei uns ist etwas schiefgelaufen. Bitte versuche es gleich noch einmal."
+    "sessionErrorBody": "Bei uns ist etwas schiefgelaufen. Bitte versuche es gleich noch einmal.",
+    "sessionExpired": "Deine Sitzung ist abgelaufen, bitte melde dich erneut an."
   },
   "composer": {
     "placeholder": "Was geht dir durch den Kopf?",
@@ -131,5 +132,13 @@
     "followers_other": "Follower",
     "following_one": "folgt",
     "following_other": "folgt"
+  },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "markAllRead": "Alle als gelesen markieren",
+    "empty": "Noch keine Benachrichtigungen",
+    "liked": "hat deinen Beitrag geliked",
+    "reblogged": "hat deinen Beitrag rebloggt",
+    "followed": "folgt dir jetzt"
   }
 }

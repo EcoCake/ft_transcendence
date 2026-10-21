@@ -11,7 +11,7 @@ type Mode = 'login' | 'register' | '2fa';
 
 export const LoginPage: React.FC = () => {
   const { t } = useTranslation();
-  const { user, login, register, loginWithTwoFactor } = useAuth();
+  const { user, login, register, loginWithTwoFactor, sessionExpired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -118,6 +118,13 @@ export const LoginPage: React.FC = () => {
                 required
               />
             </div>
+          )}
+
+          {/* why we ended up here, only until they log in again or hit a real error */}
+          {sessionExpired && !error && mode === 'login' && (
+            <p className="text-xs font-semibold text-brand-muted break-words" role="status">
+              {t('auth.sessionExpired', 'Your session expired, please log in again.')}
+            </p>
           )}
 
           {error && (

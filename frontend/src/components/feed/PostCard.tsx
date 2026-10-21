@@ -186,10 +186,12 @@ export const PostCard: React.FC<PostCardProps> = ({
 
         {/* 3. action bar and hashtags */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 mt-3 border-t border-brand-muted/15 text-xs font-semibold text-brand-muted">
-          <div className="flex items-center gap-2">
+          {/* flex-wrap + min-w-0: in a narrow 2-column tile on phones the 3 buttons dont fit on one line,
+              without these they pushed past the card edge and made the whole page scroll sideways */}
+          <div className="flex flex-wrap items-center gap-1 sm:gap-2 min-w-0">
             <button
               onClick={() => onToggleLike(post.id)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all ${
+              className={`flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl transition-all ${
                 post.isLiked
                   ? 'text-rose-500 bg-rose-500/10 font-bold'
                   : 'hover:text-brand-text hover:bg-brand-surface/50'
@@ -201,7 +203,7 @@ export const PostCard: React.FC<PostCardProps> = ({
 
             <button
               onClick={() => setShowComments(!showComments)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all ${
+              className={`flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl transition-all ${
                 showComments
                   ? 'text-brand-text bg-brand-surface/60 font-bold'
                   : 'hover:text-brand-text hover:bg-brand-surface/50'
@@ -213,7 +215,7 @@ export const PostCard: React.FC<PostCardProps> = ({
 
             <button
               onClick={() => onReblogPost?.(post.id)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all ${
+              className={`flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl transition-all ${
                 post.isReblogged
                   ? 'text-emerald-500 bg-emerald-500/10 font-bold'
                   : 'text-brand-muted hover:text-brand-text hover:bg-brand-surface/50'

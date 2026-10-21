@@ -29,7 +29,8 @@
     "haveAccount": "Already have an account? Log in",
     "backToLogin": "Back to login",
     "sessionErrorTitle": "Can't reach the server",
-    "sessionErrorBody": "Something went wrong on our end. Please try again in a moment."
+    "sessionErrorBody": "Something went wrong on our end. Please try again in a moment.",
+    "sessionExpired": "Your session expired, please log in again."
   },
   "composer": {
     "placeholder": "What's on your mind?",
@@ -131,5 +132,13 @@
     "followers_other": "followers",
     "following_one": "following",
     "following_other": "following"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications yet",
+    "liked": "liked your post",
+    "reblogged": "reblogged your post",
+    "followed": "started following you"
   }
 }

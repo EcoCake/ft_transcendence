@@ -1,5 +1,6 @@
 import type { Socket } from 'socket.io-client';
 import type { ApiPost } from './post';
+import type { AppNotification } from './notification';
 
 //every event the backend pushes to us (backend/src/realtime/realtime.gateway.ts)
 //typing them means socket.on('presence:update', (data) => ...) knows what data looks like
@@ -8,8 +9,14 @@ export interface ServerToClientEvents {
   'presence:update': (data: { userId: string; isOnline: boolean }) => void; //someone came online / went offline
   'post:likes': (data: { postId: string; likesCount: number }) => void; //someone liked/unliked, new total for that post
   'post:likedByMe': (data: { postId: string; isLiked: boolean }) => void; //YOU liked/unliked in another tab, only sent to your own tabs
+  'post:reblogs': (data: { postId: string; reblogsCount: number }) => void; //someone reblogged/unreblogged, new total for that post
+  'post:rebloggedByMe': (data: { postId: string; isReblogged: boolean }) => void; //YOU reblogged/unreblogged in another tab, only sent to your own tabs
   'post:created': (post: ApiPost) => void; //someone posted, same shape as GET /posts
   'post:deleted': (data: { postId: string }) => void; //a post got deleted remove it everywhere
+  //the 3 notification events below only go to YOUR tabs (room user:<id>)
+  'notification:new': (notification: AppNotification) => void; //someone liked/reblogged your post or followed you
+  'notification:deleted': (data: { ids: string[]; unreadRemoved: number }) => void; //they took it back (unlike/unreblog/unfollow)
+  'notification:read': (data: { ids: string[] | 'all' }) => void; //you read it, possibly in another tab
 }
 
 //events we send to the backend, none yet (chat will add some)
