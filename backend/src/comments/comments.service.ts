@@ -4,8 +4,8 @@ import { Repository } from 'typeorm';
 import { Comment } from './comment.entity';
 import { Post } from '../posts/post.entity';
 import { UsersService } from '../users/users.service';
-import { PublicAuthor } from 'src/posts/posts.service';
-import { User } from 'src/users/user.entity';
+import type { PublicAuthor } from '../posts/posts.service';
+import { User } from '../users/user.entity';
 
 export type CommentResponse = { //same thing as in posts, w 2 funcs at bottom. else was leaking sensitive data
 	id: string;

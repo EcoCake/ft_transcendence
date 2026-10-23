@@ -18,7 +18,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { RequestWithUser } from '../auth/jwt-auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Express } from 'express';
-import { multerConfig } from '../multer.config';
+import { multerConfig, UPLOADS_URL_PREFIX } from '../multer.config';
 
 @Controller('posts')
 export class PostsController {
@@ -52,6 +52,6 @@ export class PostsController {
   async uploadPostImage(@UploadedFile() file: Express.Multer.File) {
 	  if (!file) 
       throw new BadRequestException('no file uploaded');
-	  return { imageUrl: `/uploads/${file.filename}` };
+	  return { imageUrl: `${UPLOADS_URL_PREFIX}${file.filename}` };
 }
 }

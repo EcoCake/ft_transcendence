@@ -21,6 +21,9 @@ yarn-error.log*
 cookies.txt
 qr.html
 
+# user uploads (live in a docker volume, created here when running outside docker)
+/backend/uploads/
+
 # =========================
 # Build Outputs
 # =========================
