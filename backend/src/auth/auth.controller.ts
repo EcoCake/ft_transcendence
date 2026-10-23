@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Res, Req, UseGuards, Patch, BadRequestException } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
+import { Controller, Post, Get, Body, Res, Req, UseGuards, Patch, BadRequestException, NotFoundException } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
 import type { Response } from 'express'; //res to manip http response instead of letting nest do it, response to see methods/properties
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
@@ -11,6 +11,10 @@ import type { RequestWithUser } from './jwt-auth.guard';
 import { UpdateProfileDto } from '../users/dto/update-profile.dto';
 import { Throttle } from '@nestjs/throttler';
 import { SESSION_TTL_SECONDS } from './session.config';
+import { UseInterceptors, UploadedFile } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Express } from 'express';
+import { multerConfig, deleteUpload, UPLOADS_URL_PREFIX } from '../multer.config';
 
 //shared between login (sets it) and logout (clears it), same options both times so the
 //browser actually recognizes its the same cookie and overwrites/expires it correctly
@@ -112,4 +116,45 @@ export class AuthController {
 		return this.authService.disableTwoFactor(req.user.sub, dto.code);
 	}
 
+	@UseGuards(JwtAuthGuard)
+	@Post('me/avatar')
+	@UseInterceptors(FileInterceptor('file', multerConfig))
+	async uploadAvatar(@UploadedFile() file: Express.Multer.File, @Req() req: RequestWithUser) {
+		const avatarUrl = await this.replaceProfileImage(req.user.sub, file, 'avatarUrl');
+		return { avatarUrl };
+	}
+
+	//banner got exact same system as avatar
+	@UseGuards(JwtAuthGuard)
+	@Post('me/banner')
+	@UseInterceptors(FileInterceptor('file', multerConfig))
+	async uploadBanner(@UploadedFile() file: Express.Multer.File, @Req() req: RequestWithUser) {
+		const bannerUrl = await this.replaceProfileImage(req.user.sub, file, 'bannerUrl');
+		return { bannerUrl };
+	}
+
+	//saves the new url first and only then deletes the old file, so a failed db update never
+	//leaves the user pointing at a deleted image (and the new file gets cleaned up instead)
+	private async replaceProfileImage(userId: string, file: Express.Multer.File, field: 'avatarUrl' | 'bannerUrl'): Promise<string> {
+		if (!file)
+			throw new BadRequestException('no file uploaded');
+
+		const newUrl = `${UPLOADS_URL_PREFIX}${file.filename}`;
+		const user = await this.usersService.findById(userId);
+		if (!user) {
+			await deleteUpload(newUrl);
+			throw new NotFoundException('user not found');
+		}
+
+		const oldUrl = user[field];
+		try {
+			await this.usersService.updateProf(userId, { [field]: newUrl });
+		} catch (error) {
+			await deleteUpload(newUrl);
+			throw error;
+		}
+
+		await deleteUpload(oldUrl); //if they swap pfps we need to delete old image
+		return newUrl;
+	}
 }

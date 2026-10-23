@@ -6,13 +6,7 @@ export class UpdateProfileDto {
   @MaxLength(160)
   bio?: string;
 
-  @IsOptional()
-  @IsString()
-  avatarUrl?: string;
-
-  @IsOptional()
-  @IsString()
-  bannerUrl?: string;
+  //avatarUrl/bannerUrl only set by the upload endpoints (POST me/avatar, me/banner), never by hand
 
   @IsOptional()
   @IsString()
