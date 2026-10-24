@@ -11,6 +11,7 @@ import { UsersService } from '../users/users.service';
 import { User } from '../users/user.entity';
 import { LikesService } from '../likes/likes.service';
 import { ReblogsService } from '../reblogs/reblogs.service';
+import { CommentsService } from '../comments/comments.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
 //what the feed is allowed to show about a posts author NOT the full User row:
@@ -30,6 +31,7 @@ export type PostResponse = Omit<Post, 'author'> & {
   author: PublicAuthor;
   likesCount: number;
   reblogsCount: number;
+  commentsCount: number;
 };
 
 @Injectable()
@@ -40,6 +42,7 @@ export class PostsService {
     private usersService: UsersService,
     private likesService: LikesService,
     private reblogsService: ReblogsService,
+    private commentsService: CommentsService,
     private realtime: RealtimeGateway,
   ) {}
 
@@ -57,12 +60,14 @@ export class PostsService {
     post: Post,
     likesCount = 0,
     reblogsCount = 0,
+    commentsCount = 0,
   ): PostResponse {
     return {
       ...post,
       author: this.toPublicAuthor(post.author),
       likesCount,
       reblogsCount,
+      commentsCount,
     };
   }
 
@@ -99,16 +104,18 @@ export class PostsService {
       order: { createdAt: 'DESC' },
     });
     const postIds = posts.map((post) => post.id);
-    //both count queries are independent so run them at the same time
-    const [likeCounts, reblogCounts] = await Promise.all([
+    //the count queries are independent so run them at the same time
+    const [likeCounts, reblogCounts, commentCounts] = await Promise.all([
       this.likesService.countsForPosts(postIds),
       this.reblogsService.countsForPosts(postIds),
+      this.commentsService.countsForPosts(postIds),
     ]);
     return posts.map((post) =>
       this.toResponse(
         post,
         likeCounts.get(post.id) ?? 0,
         reblogCounts.get(post.id) ?? 0,
+        commentCounts.get(post.id) ?? 0,
       ),
     );
   }

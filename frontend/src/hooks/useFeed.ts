@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import type { Post, PostAuthor, PostType, PostCreateExtra, ApiPost } from '../types/post';
+import type { Post, PostAuthor, PostType, PostCreateExtra, ApiPost, Comment } from '../types/post';
 import type { CurrentUser } from '../types/user';
 import { parseHashtags } from '../utils/hashtags';
 import { api, ApiError } from '../lib/api';
@@ -21,8 +21,8 @@ const toPostAuthor = (user: CurrentUser): PostAuthor => ({
   isOnline: true, //were the one looking at the page, so we are online
 });
 
-//backend has no comments on posts yet, those start empty
-//and stay client-side until the endpoint exists
+//comments start null: only the count comes with the feed, the comments themselves
+//are fetched when someone opens that posts comment section (loadComments)
 const toPost = (raw: ApiPost, rebloggedIds: Set<string>, likedIds: Set<string>): Post => ({
   id: raw.id,
   author: raw.author,
@@ -37,7 +37,8 @@ const toPost = (raw: ApiPost, rebloggedIds: Set<string>, likedIds: Set<string>):
   isLiked: likedIds.has(raw.id),
   reblogsCount: raw.reblogsCount,
   isReblogged: rebloggedIds.has(raw.id),
-  comments: [],
+  commentsCount: raw.commentsCount,
+  comments: null,
 });
 
 //409 "already liked/reblogged" on a like, or 404 "not found" on an unlike = the server is already in the
@@ -50,11 +51,15 @@ const isAlreadyInState = (err: unknown, wanted: boolean) =>
 const prependPost = (prev: Post[], raw: ApiPost): Post[] =>
   prev.some((p) => p.id === raw.id) ? prev : [toPost(raw, new Set(), new Set()), ...prev];
 
-//fresh posts from the server, but keep each posts comments from what we already had:
-//comments only live in the browser for now (no backend yet), a plain replace would wipe them
-const keepLocalComments = (prev: Post[], loaded: Post[]): Post[] => {
-  const commentsById = new Map(prev.map((p) => [p.id, p.comments]));
-  return loaded.map((p) => ({ ...p, comments: commentsById.get(p.id) ?? p.comments }));
+//our own comment arrives twice like our own posts (POST response + socket), either can come first.
+//only the first one adds it and bumps the count. comments not loaded yet -> just the count
+const appendComment = (post: Post, comment: Comment): Post => {
+  if (post.comments?.some((c) => c.id === comment.id)) return post;
+  return {
+    ...post,
+    comments: post.comments && [...post.comments, comment],
+    commentsCount: post.commentsCount + 1,
+  };
 };
 
 const errorMessage = (err: unknown) =>
@@ -79,6 +84,8 @@ export const useFeed = () => {
   //send two likes, get a 409 on the second and roll the heart back to wrong. ref not state so the
   //second click sees it instantly
   const pendingToggles = useRef(new Set<string>());
+  //posts whose comments are being fetched right now, so reopening fast doesnt fetch twice
+  const loadingComments = useRef(new Set<string>());
 
   //own reblogs and likes fetched alongside so those buttons show the right state on load
   const fetchFeed = useCallback(async (): Promise<Post[]> => {
@@ -183,16 +190,42 @@ export const useFeed = () => {
     };
   }, [socket]);
 
+  //live comments: the event carries the new total (same as likes) so the count is always right,
+  //and the comment itself gets added/removed only on posts whose comments are already loaded
+  //(the others fetch fresh ones when opened anyway)
+  useEffect(() => {
+    if (!socket) return;
+    const handleCreated = ({ postId, comment, commentsCount }: { postId: string; comment: Comment; commentsCount: number }) =>
+      setPosts((prev) =>
+        prev.map((post) => (post.id === postId ? { ...appendComment(post, comment), commentsCount } : post))
+      );
+    const handleDeleted = ({ postId, commentId, commentsCount }: { postId: string; commentId: string; commentsCount: number }) =>
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === postId
+            ? { ...post, commentsCount, comments: post.comments && post.comments.filter((c) => c.id !== commentId) }
+            : post
+        )
+      );
+    socket.on('comment:created', handleCreated);
+    socket.on('comment:deleted', handleDeleted);
+    return () => {
+      socket.off('comment:created', handleCreated);
+      socket.off('comment:deleted', handleDeleted);
+    };
+  }, [socket]);
+
   //catch up after a reconnect: while the socket was down (wifi drop, backend restart) we missed
   //every event and socket.io doesnt replay old ones so we ask the db again once we are back it has
-  //everything we need: new/deleted posts, current counts, our current likes 
+  //everything we need: new/deleted posts, current counts, our current likes.
+//comments go back to null, so any open comment section refetches them (PostCard)
   //'reconnect' lives on socket.io and only fires on a reconnect not the first one,
   //so this never adds an extra fetch on page load
   useEffect(() => {
     if (!socket) return;
     const handleReconnect = () => {
       fetchFeed()
-        .then((loaded) => setPosts((prev) => keepLocalComments(prev, loaded)))
+        .then(setPosts)
         .catch((err) => setError(errorMessage(err)));
     };
     socket.io.on('reconnect', handleReconnect);
@@ -209,11 +242,14 @@ export const useFeed = () => {
   //every author also gets their live online dot from the socket presence list
   const postsWithLiveAuthor = useMemo(
     () =>
-      posts.map((post) =>
-        post.author.id === currentUser.id
-          ? { ...post, author: currentUser }
-          : { ...post, author: { ...post.author, isOnline: isUserOnline(post.author.id) } }
-      ),
+      posts.map((post) => {
+        const comments =
+          post.comments &&
+          post.comments.map((c) => ({ ...c, author: { ...c.author, isOnline: isUserOnline(c.author.id) } }));
+        return post.author.id === currentUser.id
+          ? { ...post, comments, author: currentUser }
+          : { ...post, comments, author: { ...post.author, isOnline: isUserOnline(post.author.id) } };
+      }),
     [posts, currentUser, isUserOnline]
   );
 
@@ -357,32 +393,54 @@ export const useFeed = () => {
     }
   };
 
-  //TODO(backend): no comments endpoint yet, client-side only
-  const addComment = (postId: string, content: string) => {
-    const newComment = {
-      id: crypto.randomUUID(),
-      author: currentUser,
-      content,
-      createdAt: new Date().toISOString(),
-    };
+  //called by PostCard when its comment section opens and they arent loaded yet.
+  //on failure comments stay null, closing and reopening the section tries again
+  const loadComments = useCallback(async (postId: string) => {
+    if (loadingComments.current.has(postId)) return;
+    loadingComments.current.add(postId);
+    try {
+      const comments = await api.get<Comment[]>(`/posts/${postId}/comments`);
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === postId ? { ...post, comments, commentsCount: comments.length } : post
+        )
+      );
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      loadingComments.current.delete(postId);
+    }
+  }, []);
 
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === postId
-          ? { ...post, comments: [...post.comments, newComment] }
-          : post
-      )
-    );
+  //not optimistic: rejects on failure so CommentSection can keep the draft
+  const addComment = async (postId: string, content: string) => {
+    try {
+      const created = await api.post<Comment>(`/posts/${postId}/comments`, { content });
+      setPosts((prev) => prev.map((post) => (post.id === postId ? appendComment(post, created) : post)));
+    } catch (err) {
+      setError(errorMessage(err));
+      throw err;
+    }
   };
 
-  const deleteComment = (postId: string, commentId: string) => {
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === postId
-          ? { ...post, comments: post.comments.filter((c) => c.id !== commentId) }
-          : post
-      )
-    );
+  //only removed once the backend deleted it (403 if its not ours). the socket event may have
+  //already removed it, then theres nothing left to filter and the count stays as the server said
+  const deleteComment = async (postId: string, commentId: string) => {
+    try {
+      await api.delete(`/posts/comments/${commentId}`);
+      setPosts((prev) =>
+        prev.map((post) => {
+          if (post.id !== postId || !post.comments?.some((c) => c.id === commentId)) return post;
+          return {
+            ...post,
+            comments: post.comments.filter((c) => c.id !== commentId),
+            commentsCount: Math.max(0, post.commentsCount - 1),
+          };
+        })
+      );
+    } catch (err) {
+      setError(errorMessage(err));
+    }
   };
 
   const applyReblogCountOnly = (postId: string, up: boolean) => {
@@ -449,6 +507,7 @@ export const useFeed = () => {
     deletePost,
     toggleLike,
     reblogPost,
+    loadComments,
     addComment,
     deleteComment,
   };

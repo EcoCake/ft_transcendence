@@ -71,6 +71,7 @@ export const FeedSection: React.FC = () => {
     deletePost,
     toggleLike,
     reblogPost,
+    loadComments,
     addComment,
     deleteComment,
     handleTagClick,
@@ -110,6 +111,7 @@ export const FeedSection: React.FC = () => {
                 currentUser={currentUser}
                 onDeletePost={deletePost}
                 onToggleLike={toggleLike}
+                onLoadComments={loadComments}
                 onAddComment={addComment}
                 onDeleteComment={deleteComment}
                 onReblogPost={reblogPost}

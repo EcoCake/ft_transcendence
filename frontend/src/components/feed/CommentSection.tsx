@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
+import { Spinner } from '../ui/Spinner';
 import type { Comment, PostAuthor } from '../../types/post';
 import { formatRelativeTime } from '../../utils/time';
 
 interface CommentSectionProps {
-  comments: Comment[];
+  comments: Comment[] | null; //null = still loading
   currentUser: PostAuthor;
-  onAddComment: (content: string) => void;
+  onAddComment: (content: string) => Promise<void>;
   onDeleteComment: (commentId: string) => void;
 }
 
@@ -21,8 +22,9 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const [newComment, setNewComment] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const isValid = newComment.trim().length > 0 && newComment.length <= 200;
+  const isValid = newComment.trim().length > 0 && newComment.length <= 200 && !isSubmitting;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setNewComment(e.target.value);
@@ -39,15 +41,22 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
     }
   };
 
-  const handleSubmit = (e?: React.FormEvent) => {
+  //draft only cleared once the api saved it, on failure the toast shows and the text stays
+  const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!isValid) return;
 
-    onAddComment(newComment.trim());
-    setNewComment('');
-
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
+    setIsSubmitting(true);
+    try {
+      await onAddComment(newComment.trim());
+      setNewComment('');
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+      }
+    } catch {
+      //already reported by useFeed
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -62,6 +71,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
     <div className="pt-4 border-t border-brand-muted/15 space-y-4">
       <form onSubmit={handleSubmit} className="flex gap-3 items-start">
         <Avatar
+          src={currentUser.avatar}
           alt={currentUser.name}
           size="sm"
           isOnline={currentUser.isOnline}
@@ -92,7 +102,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
 
       <div className="space-y-2.5">
         <AnimatePresence initial={false}>
-          {comments.map((comment) => (
+          {comments?.map((comment) => (
             <motion.div
               key={comment.id}
               initial={{ opacity: 0, height: 0 }}
@@ -102,19 +112,21 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
               className="flex gap-3 items-start text-xs bg-brand-surface/30 p-3 rounded-xl border border-brand-muted/10"
             >
               <Avatar
+                src={comment.author.avatar}
                 alt={comment.author.name}
                 size="sm"
                 isOnline={comment.author.isOnline}
               />
               <div className="flex-1 min-w-0 space-y-0.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-brand-text truncate">
+                {/* min-w-0 on the name + shrink-0 on the time, else "3 minutes ago" wrapped onto 3 lines in narrow cards */}
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <span className="font-bold text-brand-text truncate min-w-0">
                     {comment.author.name}{' '}
                     <span className="font-normal text-brand-muted text-[10px]">
                       @{comment.author.username}
                     </span>
                   </span>
-                  <span className="text-[10px] text-brand-muted/70">
+                  <span className="text-[10px] text-brand-muted/70 shrink-0 whitespace-nowrap">
                     {formatRelativeTime(comment.createdAt, i18n.language)}
                   </span>
                 </div>
@@ -126,7 +138,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
               {currentUser.id === comment.author.id && (
                 <button
                   onClick={() => onDeleteComment(comment.id)}
-                  className="text-brand-muted hover:text-rose-500 text-[10px] font-bold p-1 transition-colors"
+                  className="shrink-0 text-brand-muted hover:text-rose-500 text-[10px] font-bold p-1 transition-colors"
                   title={t('feed.deleteComment', 'Delete comment')}
                 >
                   ✕
@@ -136,7 +148,13 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
           ))}
         </AnimatePresence>
 
-        {comments.length === 0 && (
+        {comments === null && (
+          <div className="flex justify-center py-1">
+            <Spinner size="sm" />
+          </div>
+        )}
+
+        {comments?.length === 0 && (
           <p className="text-xs text-brand-muted text-center py-1 italic">
             {t('feed.noComments', 'No comments yet. Be the first to reply!')}
           </p>

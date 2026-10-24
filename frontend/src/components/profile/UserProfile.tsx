@@ -22,7 +22,8 @@ interface UserProfileProps {
   onToggleFollow: () => void;
   onDeletePost: (postId: string) => void;
   onToggleLike: (postId: string) => void;
-  onAddComment: (postId: string, content: string) => void;
+  onLoadComments: (postId: string) => void;
+  onAddComment: (postId: string, content: string) => Promise<void>;
   onDeleteComment: (postId: string, commentId: string) => void;
   onReblogPost?: (postId: string) => void;
   onTagClick?: (tag: string) => void;
@@ -45,6 +46,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   onToggleFollow,
   onDeletePost,
   onToggleLike,
+  onLoadComments,
   onAddComment,
   onDeleteComment,
   onReblogPost,
@@ -334,6 +336,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
               currentUser={currentUser}
               onDeletePost={onDeletePost}
               onToggleLike={onToggleLike}
+              onLoadComments={onLoadComments}
               onAddComment={onAddComment}
               onDeleteComment={onDeleteComment}
               onReblogPost={onReblogPost}
