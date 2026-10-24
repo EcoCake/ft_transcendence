@@ -21,7 +21,8 @@ export interface Post {
   content: string;
   tags: string[];
   likesCount: number;
-  comments: Comment[];
+  commentsCount: number;
+  comments: Comment[] | null; //null until the comment section is opened and they get fetched
   createdAt: string; //ISO timestamp, formatted at render time so it follows the ui language
   imageUrl?: string;
   isLiked: boolean;
@@ -60,6 +61,7 @@ export interface ApiPost {
   quoteAttribution: string | null;
   likesCount: number;
   reblogsCount: number;
+  commentsCount: number;
   createdAt: string;
   updatedAt: string;
 }

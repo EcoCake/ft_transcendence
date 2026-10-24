@@ -46,6 +46,7 @@ const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOw
       onDeletePost={feed.deletePost}
       onToggleLike={feed.toggleLike}
       onReblogPost={feed.reblogPost}
+      onLoadComments={feed.loadComments}
       onAddComment={feed.addComment}
       onDeleteComment={feed.deleteComment}
       onTagClick={feed.handleTagClick}

@@ -15,7 +15,8 @@ interface PostCardProps {
   currentUser: PostAuthor;
   onDeletePost: (postId: string) => void;
   onToggleLike: (postId: string) => void;
-  onAddComment: (postId: string, content: string) => void;
+  onLoadComments: (postId: string) => void;
+  onAddComment: (postId: string, content: string) => Promise<void>;
   onDeleteComment: (postId: string, commentId: string) => void;
   onReblogPost?: (postId: string) => void;
   onTagClick?: (tag: string) => void;
@@ -26,6 +27,7 @@ export const PostCard: React.FC<PostCardProps> = ({
   currentUser,
   onDeletePost,
   onToggleLike,
+  onLoadComments,
   onAddComment,
   onDeleteComment,
   onReblogPost,
@@ -36,6 +38,13 @@ export const PostCard: React.FC<PostCardProps> = ({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const deleteRef = useRef<HTMLDivElement>(null);
   const isOwner = currentUser.id === post.author.id;
+  const commentsMissing = post.comments === null;
+
+  //fetch the comments the first time the section opens, and again if they got dropped
+  //(reconnect refetches the feed and resets them to null while the section is still open)
+  useEffect(() => {
+    if (showComments && commentsMissing) onLoadComments(post.id);
+  }, [showComments, commentsMissing, onLoadComments, post.id]);
 
   //close the "are you sure" popover on outside click or escape, only listening while its open
   useEffect(() => {
@@ -210,7 +219,7 @@ export const PostCard: React.FC<PostCardProps> = ({
               }`}
             >
               <CommentIcon className="w-4 h-4" />
-              <span>{post.comments.length}</span>
+              <span>{post.commentsCount}</span>
             </button>
 
             <button
