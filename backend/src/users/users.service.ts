@@ -18,6 +18,10 @@ export class UsersService {
     return this.usersRepository.findOne({ where: { id } });
   }
 
+  async findByUser(username: string): Promise<User | null> {
+    return this.usersRepository.findOne({ where: { username } });
+  }
+
   async create(userData: Partial<User>): Promise<User> { //accepts obj with some of users fields since id not set by us
     if (userData.email) {
       userData.email = userData.email.toLowerCase().trim();
