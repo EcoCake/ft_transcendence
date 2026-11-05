@@ -1,16 +1,54 @@
-import { Injectable, UnauthorizedException, ConflictException, BadRequestException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException, BadRequestException, OnModuleInit, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs'; //diff writing cuz we bcrypt doesnt export named things, import whole library
 import { UsersService } from '../users/users.service';
+import { UserRole } from '../users/user.entity';
 import { authenticator } from 'otplib';
 import * as QRCode from 'qrcode';
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit{
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
   ) {}
+
+
+  //creates admin if none exists
+  private readonly logger = new Logger(AuthService.name);
+
+  async onModuleInit() {
+    await this.seedAdmin();
+  }
+
+  private async seedAdmin() {
+    const username = process.env.ADMIN_USERNAME;
+    const email = process.env.ADMIN_EMAIL;
+    const password = process.env.ADMIN_PASSWORD;
+
+    if (!username || !email || !password) {
+      this.logger.warn('ADMIN_* env vars missing, skipping admin seed');
+      return;
+    }
+
+    const emailTaken = await this.usersService.findByEmail(email);
+    const usernameTaken = await this.usersService.findByUser(username);
+
+    if (emailTaken || usernameTaken) {
+      this.logger.log('admin seed skipped: username or email already exists');
+      return;
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    await this.usersService.create({
+      username,
+      email,
+      password: hashedPassword,
+      role: UserRole.ADMIN,
+    });
+    this.logger.log(`admin account created: ${username}`);
+  }
+  //end of admin part
 
   async register(username: string, email: string, password: string) {
     const hashedPassword = await bcrypt.hash(password, 10); //makes hash, promise built into bcrypt func

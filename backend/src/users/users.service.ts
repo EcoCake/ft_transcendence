@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common'; //makes injectable decorator available
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { User } from './user.entity';
+import { User, UserRole } from './user.entity';
 
 @Injectable() //injectable means class can be injected into other classes (for controller and authsrvice)
 export class UsersService {
@@ -75,5 +75,32 @@ export class UsersService {
   //on backend boot nobody has a socket yet, but the db might still say true from before a crash/restart
   async resetAllOnline(): Promise<void> {
     await this.usersRepository.update({ isOnline: true }, { isOnline: false });
+  }
+
+  //admin
+  async findAll(): Promise<User[]> {
+    return this.usersRepository.find({ order: { createdAt: 'ASC' } }); //oldest first/ascending
+  }
+
+  async setRole(userId: string, role: UserRole): Promise<User> {
+    const user = await this.usersRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('user not found');
+    }
+    user.role = role;
+    return this.usersRepository.save(user);
+  }
+
+  async remove(userId: string): Promise<void> {
+    const user = await this.usersRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('user not found');
+    }
+    await this.usersRepository.remove(user); //onDelete CASCADE used everywhere w user(check entities),clears everthing (posts,comments,likes, reblogs etc)
+  }
+
+  async isStaff(userId: string): Promise<boolean> {
+    const user = await this.findById(userId);
+    return user?.role === UserRole.MOD || user?.role === UserRole.ADMIN; //user?.roleif null give undef instead of crash
   }
 }

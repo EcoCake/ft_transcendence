@@ -80,7 +80,7 @@ export class CommentsService {
 			throw new NotFoundException('comment not found');
 		}
 
-		if (comment.author.id !== userId) {
+		if (comment.author.id !== userId && !(await this.usersService.isStaff(userId))) {
 			throw new ForbiddenException('not your comment');
 		}
 

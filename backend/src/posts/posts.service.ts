@@ -127,7 +127,7 @@ export class PostsService {
       throw new NotFoundException('post not found');
     }
 
-    if (post.author.id !== userId) {
+    if (post.author.id !== userId && !(await this.usersService.isStaff(userId))) {
       throw new ForbiddenException('not your post');
     }
     await this.postsRepository.remove(post);
