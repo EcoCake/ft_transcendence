@@ -243,3 +243,32 @@ curl -k -b cookies.txt https://localhost/api/auth/me
 
 //check whats on upload
 docker compose exec backend ls -l uploads 
+
+trust db not token for adminrole can go stale
+
+=======================================CMDS PROMOTE / DEMOTE (ADMIN)==============================
+//roles: user/mod/admin
+
+# 1. Log in as the admin, save the cookie
+curl -k -c admin.txt -X POST https://localhost/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"PLACEHOLDER","password":"ADMIN_PASSWORD FROM backend/.env"}'
+//expected: {"message":"Login successful"}
+
+# 2. List all users to find the id of the person you want to change
+curl -k -b admin.txt https://localhost/api/admin/users
+//copy the "id" of that user
+
+# 3. Promote to mod (replace USER_ID with the real id, its a uuid like c939e2a3-2651-...)
+curl -k -b admin.txt -X PATCH https://localhost/api/admin/users/USER_ID/role \
+  -H "Content-Type: application/json" \
+  -d '{"role":"mod"}'
+
+# 4. Demote back to normal user
+  same as above just swap mod for user
+//takes effect right away even if theyre still logged in (role read from db not token)
+
+//errors: 400 "uuid is expected" = forgot to replace USER_ID / 400 "you cant change your own role" = used your own id
+//401 = admin.txt missing or expired, redo step 1 / 403 = admin.txt is not an admin login
+//keep admin.txt in gitigno!
+==========================================================================
