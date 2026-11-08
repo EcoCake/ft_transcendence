@@ -87,3 +87,27 @@ export const QuoteIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
     <path d="M13.5 9.5A2.5 2.5 0 0 1 16 7h.5v3.5A2.5 2.5 0 0 1 14 13h-.5V9.5Z" />
   </svg>
 );
+
+//envelope for the dms button next to the bell
+export const MailIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg viewBox="0 0 24 24" className={className} {...strokeProps}>
+    <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
+    <path d="m4 7 8 6 8-6" />
+  </svg>
+);
+
+//fold a chat window down to its bar
+export const ChevronDownIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" className={className} {...strokeProps}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
+//filled dots, the "more actions" menu
+export const DotsIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor">
+    <circle cx="5" cy="12" r="1.8" />
+    <circle cx="12" cy="12" r="1.8" />
+    <circle cx="19" cy="12" r="1.8" />
+  </svg>
+);

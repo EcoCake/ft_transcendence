@@ -40,3 +40,11 @@ export interface PublicProfile {
   isOnline: boolean;
   createdAt: string;
 }
+//one row of GET /users?q= (navbar @users search)
+export interface UserSearchResult {
+  id: string;
+  name: string;
+  username: string;
+  avatar?: string;
+  isOnline: boolean;
+}

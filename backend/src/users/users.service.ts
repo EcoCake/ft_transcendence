@@ -103,4 +103,21 @@ export class UsersService {
     const user = await this.findById(userId);
     return user?.role === UserRole.MOD || user?.role === UserRole.ADMIN; //user?.roleif null give undef instead of crash
   }
+
+  //navbar @users search: matches username or display name anywhere, people whose username STARTS with
+  //the query come first. finds everyone, not just people who already posted (the feed only knows those)
+  async search(query: string, limit = 20): Promise<User[]> {
+    //% and _ are wildcards in LIKE, escape them so searching "a_b" means a literal a_b
+    const escaped = query.replace(/[\\%_]/g, (c) => `\\${c}`);
+    return this.usersRepository
+      .createQueryBuilder('u')
+      .where('(u.username ILIKE :contains OR u.displayName ILIKE :contains)', {
+        contains: `%${escaped}%`,
+      })
+      .orderBy('CASE WHEN u.username ILIKE :prefix THEN 0 ELSE 1 END', 'ASC')
+      .addOrderBy('u.username', 'ASC')
+      .setParameter('prefix', `${escaped}%`)
+      .limit(limit)
+      .getMany();
+  }
 }

@@ -20,6 +20,7 @@ interface UserProfileProps {
   isTogglingFollow: boolean;
   followError: string | null;
   onToggleFollow: () => void;
+  onMessage?: () => void; //opens a chat window with this user
   onDeletePost: (postId: string) => void;
   onToggleLike: (postId: string) => void;
   onLoadComments: (postId: string) => void;
@@ -44,6 +45,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   isTogglingFollow,
   followError,
   onToggleFollow,
+  onMessage,
   onDeletePost,
   onToggleLike,
   onLoadComments,
@@ -226,6 +228,17 @@ export const UserProfile: React.FC<UserProfileProps> = ({
                 className="shrink-0 whitespace-nowrap !py-1.5"
               >
                 {isFollowing ? t('profile.unfollow', 'Unfollow') : t('profile.follow', 'Follow')}
+              </Button>
+            )}
+            {!isOwnProfile && canFollow && onMessage && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onMessage}
+                className="shrink-0 whitespace-nowrap !py-1.5"
+              >
+                {t('profile.message', 'Message')}
               </Button>
             )}
           </div>

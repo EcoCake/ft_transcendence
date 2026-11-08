@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Spinner } from '../ui/Spinner';
@@ -32,7 +33,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
     if (textareaRef.current) {
       //reset to auto first so scrollHeight reflects the new content instead
       //of the previously-set fixed height; 120px is the spec'd max before
-      //it switches to internal scrolling (see max-h-30 on the element)
+      //it switches to internal scrolling (see max-h-[120px] on the element)
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = `${Math.min(
         textareaRef.current.scrollHeight,
@@ -85,7 +86,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             placeholder={t('feed.writeComment', 'Write a comment...')}
-            className="flex-1 min-w-0 bg-transparent text-xs text-brand-text placeholder:text-brand-muted focus:outline-none resize-none leading-relaxed max-h-30 overflow-y-auto"
+            className="flex-1 min-w-0 bg-transparent text-xs text-brand-text placeholder:text-brand-muted focus:outline-none resize-none leading-relaxed max-h-[120px] overflow-y-auto"
             maxLength={200}
           />
           <Button
@@ -111,21 +112,26 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
               transition={{ duration: 0.15 }}
               className="flex gap-3 items-start text-xs bg-brand-surface/30 p-3 rounded-xl border border-brand-muted/10"
             >
-              <Avatar
-                src={comment.author.avatar}
-                alt={comment.author.name}
-                size="sm"
-                isOnline={comment.author.isOnline}
-              />
+              <Link to={`/profile/${comment.author.username}`} className="shrink-0 rounded-full hover:opacity-90 transition-opacity">
+                <Avatar
+                  src={comment.author.avatar}
+                  alt={comment.author.name}
+                  size="sm"
+                  isOnline={comment.author.isOnline}
+                />
+              </Link>
               <div className="flex-1 min-w-0 space-y-0.5">
                 {/* min-w-0 on the name + shrink-0 on the time, else "3 minutes ago" wrapped onto 3 lines in narrow cards */}
                 <div className="flex items-center justify-between gap-2 min-w-0">
-                  <span className="font-bold text-brand-text truncate min-w-0">
+                  <Link
+                    to={`/profile/${comment.author.username}`}
+                    className="font-bold text-brand-text truncate min-w-0 hover:underline"
+                  >
                     {comment.author.name}{' '}
                     <span className="font-normal text-brand-muted text-[10px]">
                       @{comment.author.username}
                     </span>
-                  </span>
+                  </Link>
                   <span className="text-[10px] text-brand-muted/70 shrink-0 whitespace-nowrap">
                     {formatRelativeTime(comment.createdAt, i18n.language)}
                   </span>
