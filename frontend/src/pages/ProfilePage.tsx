@@ -5,6 +5,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useProfile } from '../hooks/useProfile';
 import type { useFeed } from '../hooks/useFeed';
 import type { PostAuthor } from '../types/post';
+import { usePublicProfile } from '../hooks/usePublicProfile';
 
 type FeedState = ReturnType<typeof useFeed>;
 
@@ -12,11 +13,12 @@ interface ProfileContentProps {
   feed: FeedState;
   profileUser: PostAuthor;
   isOwnProfile: boolean;
+  profileBio: string;
 }
 
 //keyed by username in ProfilePage so switching profiles remounts this and
 //useProfile starts clean instead of briefly showing the previous persons data
-const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOwnProfile }) => {
+const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOwnProfile, profileBio }) => {
   const { user, updateProfile } = useAuth();
   const profile = useProfile(profileUser.id);
 
@@ -32,7 +34,7 @@ const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOw
       currentUser={feed.currentUser}
       profileUser={profileUser}
       isOwnProfile={isOwnProfile}
-      bio={isOwnProfile ? user?.bio ?? '' : ''}
+      bio={isOwnProfile ? user?.bio ?? '' : profileBio}
       onSaveBio={(bio) => updateProfile({ bio })}
       userPosts={userPosts}
       rebloggedPosts={rebloggedPosts}
@@ -64,12 +66,14 @@ export const ProfilePage: React.FC = () => {
   const targetUsername = (username || currentUser.username).toLowerCase();
   const isOwnProfile = targetUsername === currentUser.username.toLowerCase();
 
-  //TODO(backend): no GET /users/:username yet, so other peoples header info
-  //(and their id, needed for follows) comes from the author block on their
-  //posts. someone with zero posts shows with no id -> no follow button
+  //other peoples header info comes from GET /users/:username. until it answers (or if it
+  //fails) fall back to the author block on one of their posts, same as before
+  const publicProfile = usePublicProfile(isOwnProfile ? null : username ?? null);
+
   const profileUser: PostAuthor = isOwnProfile
     ? currentUser
-    : posts.find((p) => p.author.username.toLowerCase() === targetUsername)?.author ?? {
+    : publicProfile ??
+      posts.find((p) => p.author.username.toLowerCase() === targetUsername)?.author ?? {
         id: '',
         name: targetUsername,
         username: targetUsername,

@@ -14,9 +14,8 @@ export interface FollowUser {
 const errorMessage = (err: unknown) =>
   err instanceof Error ? err.message : i18n.t('common.genericError', 'Something went wrong');
 
-//follow lists + reblogged post ids for one profile. userId can be empty when
-//we only know a username with no posts (no GET /users/:username yet), then
-//theres nothing to fetch and follow is unavailable
+//follow lists + reblogged post ids for one profile. 
+// //(see usePublicProfile), can be empty while loading or for an unknown user -> nothing fetched, no follow
 export const useProfile = (userId: string) => {
   const { user } = useAuth();
   const [followers, setFollowers] = useState<FollowUser[]>([]);

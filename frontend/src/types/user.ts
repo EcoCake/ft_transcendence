@@ -27,3 +27,16 @@ export interface UpdateProfilePayload {
 export type LoginResult =
   | { twoFactorRequired: true; tempToken: string }
   | { message: string };
+
+
+  //same shapes as users.controller
+export interface PublicProfile {
+  id: string;
+  name: string; //displayName if none then username, handled by backend
+  username: string;
+  bio: string | null;
+  avatar?: string;
+  banner?: string;
+  isOnline: boolean;
+  createdAt: string;
+}
