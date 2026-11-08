@@ -86,6 +86,9 @@ export const ProfilePage: React.FC = () => {
         feed={feed}
         profileUser={profileUser}
         isOwnProfile={isOwnProfile}
+        //profileBio is required by ProfileContent, without it the build failed
+        //and other peoples bios stayed empty. bio is null in the db when unset -> ''
+        profileBio={publicProfile?.bio ?? ''}
       />
     </div>
   );
