@@ -1,6 +1,7 @@
 import type { Socket } from 'socket.io-client';
 import type { ApiPost, Comment } from './post';
 import type { AppNotification } from './notification';
+import type { ChatMessage, ConversationSummary } from './chat';
 
 //every event the backend pushes to us (backend/src/realtime/realtime.gateway.ts)
 //typing them means socket.on('presence:update', (data) => ...) knows what data looks like
@@ -19,9 +20,14 @@ export interface ServerToClientEvents {
   'notification:new': (notification: AppNotification) => void; //someone liked/reblogged your post or followed you
   'notification:deleted': (data: { ids: string[]; unreadRemoved: number }) => void; //they took it back (unlike/unreblog/unfollow)
   'notification:read': (data: { ids: string[] | 'all' }) => void; //you read it, possibly in another tab
+  //chat events, also only to YOUR tabs. conversation is always YOUR view of it (unread count, request or not)
+  'message:new': (data: { message: ChatMessage; conversation: ConversationSummary }) => void; //sent or received, any of your tabs
+  'conversation:read': (data: { conversationId: string; readerId: string; readAt: string }) => void; //you (other tab) or they read it
+  'conversation:updated': (conversation: ConversationSummary) => void; //request accepted
+  'conversation:deleted': (data: { conversationId: string }) => void; //you declined a request (maybe in another tab), the sender never gets this
 }
 
-//events we send to the backend, none yet (chat will add some)
+//events we send to the backend, none yet (typing indicator will add some)
 export type ClientToServerEvents = Record<string, never>;
 
 export type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;

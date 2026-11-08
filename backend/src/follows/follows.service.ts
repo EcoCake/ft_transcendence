@@ -91,4 +91,33 @@ export class FollowsService {
 		});
 		return follows.map((f) => this.toPublicUser(f.followed)); //array of safe stripped
 	}
+
+	//chat uses this: dms between mutuals go straight to the inbox, everyone else lands in requests
+	async isMutual(userId: string, otherId: string): Promise<boolean> {
+		const mutual = await this.mutualsAmong(userId, [otherId]);
+		return mutual.has(otherId);
+	}
+
+	//which of otherIds follow userId back AND are followed by them, in one query for a whole inbox
+	async mutualsAmong(userId: string, otherIds: string[]): Promise<Set<string>> {
+		if (otherIds.length === 0) return new Set();
+		const rows = await this.followsRepository
+			.createQueryBuilder('f')
+			.select('"f"."followedId"', 'otherId')
+			.where('"f"."followerId" = :userId', { userId })
+			.andWhere('"f"."followedId" IN (:...otherIds)', { otherIds })
+			//and the same pair the other way round
+			.andWhere((qb) => {
+				const back = qb
+					.subQuery()
+					.select('1')
+					.from(Follow, 'b')
+					.where('"b"."followerId" = "f"."followedId"')
+					.andWhere('"b"."followedId" = :userId')
+					.getQuery();
+				return `EXISTS ${back}`;
+			})
+			.getRawMany<{ otherId: string }>();
+		return new Set(rows.map((r) => r.otherId));
+	}
 }

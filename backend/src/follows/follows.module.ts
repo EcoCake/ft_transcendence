@@ -11,5 +11,6 @@ import { NotificationsModule } from '../notifications/notifications.module';
 	imports: [TypeOrmModule.forFeature([Follow]), UsersModule, AuthModule, NotificationsModule],
 	controllers: [FollowsController],
 	providers: [FollowsService],
+	exports: [FollowsService], //chat checks mutual follows to sort dms into inbox vs requests
 })
 export class FollowsModule {}

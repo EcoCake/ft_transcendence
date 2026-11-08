@@ -75,7 +75,11 @@
     "justNow": "Gerade eben",
     "attachmentAlt": "Beitragsanhang",
     "empty": "Noch keine Beiträge! Schreib den ersten.",
-    "noResults": "Keine Beiträge zu „{{query}}“ gefunden"
+    "noResults": "Keine Beiträge zu „{{query}}“ gefunden",
+    "people": "Personen",
+    "noPeople": "Keine Nutzer gefunden",
+    "peopleError": "Nutzersuche fehlgeschlagen",
+    "you": "Du"
   },
   "settings": {
     "languageTitle": "SPRACHE",
@@ -131,7 +135,8 @@
     "followers_one": "Follower",
     "followers_other": "Follower",
     "following_one": "folgt",
-    "following_other": "folgt"
+    "following_other": "folgt",
+    "message": "Nachricht"
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -140,5 +145,35 @@
     "liked": "hat deinen Beitrag geliked",
     "reblogged": "hat deinen Beitrag rebloggt",
     "followed": "folgt dir jetzt"
+  },
+  "chat": {
+    "title": "Nachrichten",
+    "tabInbox": "DMs",
+    "tabRequests": "Anfragen",
+    "emptyInbox": "Noch keine Nachrichten. Öffne ein Profil, um eine Unterhaltung zu beginnen.",
+    "emptyRequests": "Keine Nachrichtenanfragen",
+    "youPrefix": "Du: {{text}}",
+    "expand": "Chat mit {{name}} öffnen",
+    "close": "Chat schließen",
+    "minimize": "Einklappen",
+    "moreActions": "Weitere Aktionen",
+    "viewProfile": "Profil ansehen",
+    "block": "Blockieren",
+    "report": "Melden",
+    "soon": "bald",
+    "online": "Gerade aktiv",
+    "windowLabel": "Chat mit {{name}}",
+    "requestBanner": "{{name}} möchte dir eine Nachricht senden. Erst wenn du annimmst, erfährt {{name}}, dass du sie gesehen hast.",
+    "pendingBanner": "Nachrichtenanfrage gesendet. Sie bleibt in den Anfragen von {{name}}, bis sie angenommen wird.",
+    "accept": "Annehmen",
+    "decline": "Ablehnen",
+    "requestError": "Etwas ist schiefgelaufen",
+    "emptyThread": "Sag hallo 👋",
+    "seen": "Gesehen",
+    "placeholder": "Nachricht schreiben...",
+    "send": "Senden",
+    "sendError": "Nachricht konnte nicht gesendet werden",
+    "tooFast": "Du sendest zu schnell Nachrichten. Warte ein paar Sekunden.",
+    "openError": "Chat konnte nicht geöffnet werden, versuch es nochmal"
   }
 }

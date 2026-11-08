@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { NotificationBell } from './NotificationBell';
+import { MessagesButton } from './MessagesButton';
 
 interface NavbarProps {
   searchQuery?: string;
@@ -134,6 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {t('nav.settings', 'Settings')}
           </NavLink>
 
+          <MessagesButton />
           <NotificationBell />
         </nav>
 

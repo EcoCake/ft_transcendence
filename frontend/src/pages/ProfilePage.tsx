@@ -6,6 +6,7 @@ import { useProfile } from '../hooks/useProfile';
 import type { useFeed } from '../hooks/useFeed';
 import type { PostAuthor } from '../types/post';
 import { usePublicProfile } from '../hooks/usePublicProfile';
+import { useChat } from '../hooks/useChat';
 
 type FeedState = ReturnType<typeof useFeed>;
 
@@ -21,6 +22,7 @@ interface ProfileContentProps {
 const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOwnProfile, profileBio }) => {
   const { user, updateProfile } = useAuth();
   const profile = useProfile(profileUser.id);
+  const { openChatWithUser } = useChat();
 
   const userPosts = feed.posts.filter((p) => p.author.id === profileUser.id);
   //own reblogs come straight from the feed state so reblogging from the feed
@@ -45,6 +47,7 @@ const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOw
       isTogglingFollow={profile.isTogglingFollow}
       followError={profile.error}
       onToggleFollow={profile.toggleFollow}
+      onMessage={() => void openChatWithUser(profileUser.id)}
       onDeletePost={feed.deletePost}
       onToggleLike={feed.toggleLike}
       onReblogPost={feed.reblogPost}

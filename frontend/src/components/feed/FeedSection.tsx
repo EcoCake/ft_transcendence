@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useOutletContext } from 'react-router-dom';
 import { PostComposer } from './PostComposer';
 import { PostCard } from './PostCard';
+import { UserSearchResults } from './UserSearchResults';
+import { useUserSearch } from '../../hooks/useUserSearch';
 import { Card } from '../ui/Card';
 import { Spinner } from '../ui/Spinner';
 import type { useFeed } from '../../hooks/useFeed';
@@ -67,6 +69,7 @@ export const FeedSection: React.FC = () => {
     posts,
     isLoading,
     searchQuery,
+    filterType,
     createPost,
     deletePost,
     toggleLike,
@@ -76,6 +79,7 @@ export const FeedSection: React.FC = () => {
     deleteComment,
     handleTagClick,
   } = useOutletContext<ReturnType<typeof useFeed>>();
+  const userSearch = useUserSearch(searchQuery, filterType === 'users');
 
   //TODO: infinite scroll was removed when this switched to real data, GET /api/posts
   //returns the whole feed in one go. bring the IntersectionObserver sentinel back
@@ -87,6 +91,18 @@ export const FeedSection: React.FC = () => {
       <div className="max-w-2xl mx-auto w-full">
         <PostComposer currentUser={currentUser} onPostCreate={createPost} />
       </div>
+
+      {/* @users search: matching accounts first (also people with no posts), their posts below */}
+      {userSearch.isActive && (
+        <div className="max-w-2xl mx-auto w-full">
+          <UserSearchResults
+            users={userSearch.users}
+            isSearching={userSearch.isSearching}
+            failed={userSearch.failed}
+            currentUserId={currentUser.id}
+          />
+        </div>
+      )}
 
       {/* post grid */}
       {isLoading ? (

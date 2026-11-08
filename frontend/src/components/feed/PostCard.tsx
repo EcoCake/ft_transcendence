@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
@@ -77,16 +78,22 @@ export const PostCard: React.FC<PostCardProps> = ({
       <Card className="px-5 sm:px-6 pt-2 sm:pt-2.5 pb-5">
         <div className="flex items-start justify-between min-w-0 mb-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Avatar src={post.author.avatar} alt={post.author.name} size="md" isOnline={post.author.isOnline} />
+            {/* avatar + name open the authors profile (follow / message from there) */}
+            <Link to={`/profile/${post.author.username}`} className="shrink-0 rounded-full hover:opacity-90 transition-opacity">
+              <Avatar src={post.author.avatar} alt={post.author.name} size="md" isOnline={post.author.isOnline} />
+            </Link>
             <div className="min-w-0 space-y-0.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-sm text-brand-text truncate">
+              <Link
+                to={`/profile/${post.author.username}`}
+                className="group flex items-center gap-2 flex-wrap min-w-0"
+              >
+                <span className="font-bold text-sm text-brand-text truncate group-hover:underline">
                   {post.author.name}
                 </span>
                 <span className="text-xs text-brand-muted truncate">
                   @{post.author.username}
                 </span>
-              </div>
+              </Link>
               <span className="text-xs text-brand-muted/70 block">
                 {formatRelativeTime(post.createdAt, i18n.language)}
               </span>

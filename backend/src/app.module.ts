@@ -14,6 +14,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { AdminModule } from './admin/admin.module';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { AdminModule } from './admin/admin.module';
     RealtimeModule,
     NotificationsModule,
     AdminModule,
+    ChatModule,
     ThrottlerModule.forRoot([{ //default rate limit rule
       ttl: 60000, //60sec in millisec
       limit: 100, //100 req per ip per window as default, 10 was too low for feed + strictmode double fetches. sensitive routes get stricter @Throttle

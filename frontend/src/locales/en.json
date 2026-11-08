@@ -75,7 +75,11 @@
     "justNow": "Just now",
     "attachmentAlt": "Post attachment",
     "empty": "No posts yet! Be the first to post something.",
-    "noResults": "No posts found matching \"{{query}}\""
+    "noResults": "No posts found matching \"{{query}}\"",
+    "people": "People",
+    "noPeople": "No users found",
+    "peopleError": "Could not search users",
+    "you": "You"
   },
   "settings": {
     "languageTitle": "LANGUAGE",
@@ -131,7 +135,8 @@
     "followers_one": "follower",
     "followers_other": "followers",
     "following_one": "following",
-    "following_other": "following"
+    "following_other": "following",
+    "message": "Message"
   },
   "notifications": {
     "title": "Notifications",
@@ -140,5 +145,35 @@
     "liked": "liked your post",
     "reblogged": "reblogged your post",
     "followed": "started following you"
+  },
+  "chat": {
+    "title": "Messages",
+    "tabInbox": "DMs",
+    "tabRequests": "Requests",
+    "emptyInbox": "No messages yet. Open a profile to start a conversation.",
+    "emptyRequests": "No message requests",
+    "youPrefix": "You: {{text}}",
+    "expand": "Open chat with {{name}}",
+    "close": "Close chat",
+    "minimize": "Fold down",
+    "moreActions": "More actions",
+    "viewProfile": "View profile",
+    "block": "Block",
+    "report": "Report",
+    "soon": "soon",
+    "online": "Active now",
+    "windowLabel": "Chat with {{name}}",
+    "requestBanner": "{{name}} wants to send you a message. They won't know you've seen it until you accept.",
+    "pendingBanner": "Message request sent. It shows up in {{name}}'s requests until they accept.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "requestError": "Something went wrong",
+    "emptyThread": "Say hi 👋",
+    "seen": "Seen",
+    "placeholder": "Write a message...",
+    "send": "Send",
+    "sendError": "Could not send message",
+    "tooFast": "You're sending messages too fast. Wait a few seconds.",
+    "openError": "Couldn't open the chat, try again"
   }
 }
