@@ -122,7 +122,7 @@ export class ChatService {
     conversationId: string,
     before?: string,
   ): Promise<{ messages: MessageResponse[]; hasMore: boolean }> {
-    await this.loadForUser(conversationId, meId);
+    const conversation = await this.loadForUser(conversationId, meId);
 
     const qb = this.messagesRepository
       .createQueryBuilder('m')
@@ -144,7 +144,8 @@ export class ChatService {
     const rows = await qb.getMany();
     const hasMore = rows.length > PAGE_SIZE;
     const page = rows.slice(0, PAGE_SIZE).reverse();
-    return { messages: page.map((m) => this.toMessage(m)), hasMore };
+    const showReceipts = conversation.status === ConversationStatus.ACCEPTED;
+    return { messages: page.map((m) => this.toMessage(m, showReceipts)), hasMore };
   }
 
   async send(
@@ -312,7 +313,9 @@ export class ChatService {
         //declined looks exactly like a still open request to the sender, thats the whole point
         isPending:
           c.status !== ConversationStatus.ACCEPTED && c.initiator.id === meId,
-        lastMessage: lastMessage ? this.toMessage(lastMessage) : null,
+        lastMessage: lastMessage
+          ? this.toMessage(lastMessage, c.status === ConversationStatus.ACCEPTED)
+          : null,
         unreadCount: unread.get(c.id) ?? 0,
         updatedAt: c.lastMessageAt ?? c.createdAt,
       };
@@ -442,14 +445,16 @@ export class ChatService {
     };
   }
 
-  private toMessage(message: Message): MessageResponse {
+  //showReceipts false = request or declined: readAt is still stored (so "seen" shows up if its accepted
+  //later) but never sent out, else the sender sees "seen" on a request that was only opened or declined
+  private toMessage(message: Message, showReceipts = true): MessageResponse {
     return {
       id: message.id,
       conversationId: message.conversationId,
       sender: this.toPublicAuthor(message.sender),
       content: message.content,
       createdAt: message.createdAt,
-      readAt: message.readAt,
+      readAt: showReceipts ? message.readAt : null,
     };
   }
 }
