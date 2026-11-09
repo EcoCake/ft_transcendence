@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Res, Req, UseGuards, Patch, BadRequestException, NotFoundException } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
+import { Controller, Post, Get, Body, Res, Req, UseGuards, Patch, BadRequestException, NotFoundException, HttpException } from '@nestjs/common'; //make class controller obv, marking method as handling post req, marking param as read from req body
 import type { Response } from 'express'; //res to manip http response instead of letting nest do it, response to see methods/properties
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
@@ -11,10 +11,12 @@ import type { RequestWithUser } from './jwt-auth.guard';
 import { UpdateProfileDto } from '../users/dto/update-profile.dto';
 import { Throttle } from '@nestjs/throttler';
 import { SESSION_TTL_SECONDS } from './session.config';
-import { UseInterceptors, UploadedFile } from '@nestjs/common';
+import { UseInterceptors, UploadedFile, Query } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Express } from 'express';
+import type { Express, Request } from 'express';
 import { multerConfig, deleteUpload, UPLOADS_URL_PREFIX } from '../multer.config';
+import { randomBytes } from 'crypto';
+import { GithubCallbackDto } from './dto/github-callback.dto';
 
 //shared between login (sets it) and logout (clears it), same options both times so the
 //browser actually recognizes its the same cookie and overwrites/expires it correctly
@@ -25,6 +27,14 @@ const ACCESS_TOKEN_COOKIE_OPTIONS = {
 };
 
 const SESSION_COOKIE_MAX_AGE = SESSION_TTL_SECONDS * 1000; //cookie maxAge is in ms, jwt expiresIn in seconds
+
+//lax not strict: the callback is a navigation coming FROM github.com, browsers dont send strict cookies on those
+const OAUTH_STATE_COOKIE_OPTIONS = {
+	httpOnly: true,
+	secure: true,
+	sameSite: 'lax' as const,
+};
+const OAUTH_STATE_MAX_AGE = 10 * 60 * 1000; //10 min to click authorize
 
 @Controller('auth')
 export class AuthController {
@@ -157,4 +167,56 @@ export class AuthController {
 		await deleteUpload(oldUrl); //if they swap pfps we need to delete old image
 		return newUrl;
 	}
+
+	@Get('github')
+	githubLogin(@Res() res: Response) {
+		const state = randomBytes(16).toString('hex'); //32 random hex chars, impossible to guess
+		res.cookie('oauth_state', state, { ...OAUTH_STATE_COOKIE_OPTIONS, maxAge: OAUTH_STATE_MAX_AGE });
+
+		const params = new URLSearchParams({
+			client_id: process.env.GITHUB_CLIENT_ID ?? '',
+			redirect_uri: process.env.GITHUB_CALLBACK_URL ?? '',
+			scope: 'read:user user:email', //profile + email addresses, nothing else
+			state,
+		});
+		res.redirect(`https://github.com/login/oauth/authorize?${params}`);
+	}
+
+	@Get('github/callback')
+	async githubCallback(@Query() query: GithubCallbackDto, @Req() req: Request, @Res() res: Response) {
+		const savedState = req.cookies?.oauth_state;
+		res.clearCookie('oauth_state', OAUTH_STATE_COOKIE_OPTIONS); //single use
+
+		const stateOk = !!query.state && !!savedState && query.state === savedState; //!! turns val into bool, true = non empty, false = undef
+		if (query.error || !query.code || !stateOk) { //error = cancel, code = tried direct access w/o token, stateok = expired or forged link
+			return res.redirect('/login?error=github');
+		}
+
+		try {
+			const profile = await this.authService.fetchGithubProfile(query.code);
+			const user = await this.authService.findOrCreateGithubUser(profile);
+						const result = this.authService.loginResultFor(user);
+			//so github has 2fa too
+			if ('tempToken' in result) {
+				//2fa user: github alone isnt enough, the login page asks for the code (step 9)
+				res.redirect(`/login#twofa=${result.tempToken}`);
+				return;
+			}
+
+			res.cookie('access_token', result.access_token, {
+				...ACCESS_TOKEN_COOKIE_OPTIONS,
+				maxAge: SESSION_COOKIE_MAX_AGE, //same session cookie as a normal login
+			});
+			res.redirect('/feed');
+			return;
+
+
+		} catch (error) {
+			//our own reasons (github_email_taken...) go to the login page, anything else is a generic github error
+			const reason = error instanceof HttpException && error.message.startsWith('github_') ? error.message : 'github';
+			return res.redirect(`/login?error=${reason}`);
+		}
+
+	}
+
 }

@@ -26,7 +26,14 @@ export const PrivacyPolicy: React.FC = () => {
           <section>
             <h4 className="font-bold text-brand-text mb-1">3. Cookies & Local Storage</h4>
             <p className="text-brand-text/70">
-              We use local storage exclusively for essential features such as preserving active session tokens and language preferences.
+              We use an essential session cookie to keep you logged in, and local storage for your language preference.
+            </p>
+          </section>
+
+          <section>
+            <h4 className="font-bold text-brand-text mb-1">4. Login with GitHub</h4>
+            <p className="text-brand-text/70">
+              If you sign in with GitHub, we receive your GitHub account ID, username, display name, avatar and verified email address. We use them only to create and identify your account. We never receive or store your GitHub password, and we don't keep a GitHub access token after login. You can revoke our access at any time in your GitHub settings under Applications.
             </p>
           </section>
         </div>

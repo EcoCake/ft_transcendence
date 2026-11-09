@@ -30,8 +30,13 @@
     "backToLogin": "Back to login",
     "sessionErrorTitle": "Can't reach the server",
     "sessionErrorBody": "Something went wrong on our end. Please try again in a moment.",
-    "sessionExpired": "Your session expired, please log in again."
+    "sessionExpired": "Your session expired, please log in again.",
+    "githubLogin": "Continue with GitHub",
+    "githubFailed": "GitHub login failed. Please try again.",
+    "githubEmailTaken": "An account with this email already exists. Log in with your password instead.",
+    "githubNoEmail": "Your GitHub account has no verified email address."
   },
+
   "composer": {
     "placeholder": "What's on your mind?",
     "post": "Post",
