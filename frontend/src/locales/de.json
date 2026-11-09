@@ -30,8 +30,13 @@
     "backToLogin": "Zurück zur Anmeldung",
     "sessionErrorTitle": "Server nicht erreichbar",
     "sessionErrorBody": "Bei uns ist etwas schiefgelaufen. Bitte versuche es gleich noch einmal.",
-    "sessionExpired": "Deine Sitzung ist abgelaufen, bitte melde dich erneut an."
+    "sessionExpired": "Deine Sitzung ist abgelaufen, bitte melde dich erneut an.",
+    "githubLogin": "Weiter mit GitHub",
+    "githubFailed": "GitHub-Anmeldung fehlgeschlagen. Bitte versuche es erneut.",
+    "githubEmailTaken": "Es gibt bereits ein Konto mit dieser E-Mail. Bitte melde dich mit deinem Passwort an.",
+    "githubNoEmail": "Dein GitHub-Konto hat keine bestätigte E-Mail-Adresse."
   },
+
   "composer": {
     "placeholder": "Was geht dir durch den Kopf?",
     "post": "Veröffentlichen",

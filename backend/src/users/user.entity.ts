@@ -25,8 +25,11 @@ export class User {
   email: string;
 
   @Exclude() //when class converted to json for response this field excluded. important else leaked hashed password out of db oopsies
-  @Column()
-  password: string; // stores the HASHED password, never plain text
+  @Column({ type: 'varchar', nullable: true }) //null for github accounts, they never set one
+  password: string | null; // stores the HASHED password, never plain text
+
+  @Column({ type: 'varchar', unique: true, nullable: true }) //github's permanent user id, null for email accounts
+  githubId: string | null;
 
   @Column({ //{} is options object
     type: 'enum',

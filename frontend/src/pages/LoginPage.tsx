@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../components/ui/Card';
@@ -15,19 +15,42 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [mode, setMode] = useState<Mode>('login');
+  // NEW: github callback sends us here with #twofa=<temp token> (2fa user) or ?error=<reason> (see githubCallback)
+  const githubTwoFa = new URLSearchParams(location.hash.slice(1)).get('twofa');
+  const githubError = new URLSearchParams(location.search).get('error');
+
+  // NEW: only our own reasons get a specific text, anything else is the generic one
+  const githubErrorMessage = (reason: string) => {
+    switch (reason) {
+      case 'github_email_taken':
+        return t('auth.githubEmailTaken', 'An account with this email already exists. Log in with your password instead.');
+      case 'github_no_email':
+        return t('auth.githubNoEmail', 'Your GitHub account has no verified email address.');
+      default:
+        return t('auth.githubFailed', 'GitHub login failed. Please try again.');
+    }
+  };
+
+  const [mode, setMode] = useState<Mode>(githubTwoFa ? '2fa' : 'login'); // CHANGED: start on the code screen for 2fa github users
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
-  const [tempToken, setTempToken] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [tempToken, setTempToken] = useState(githubTwoFa ?? ''); // CHANGED: temp token can come from github
+  const [error, setError] = useState<string | null>(githubError ? githubErrorMessage(githubError) : null); // CHANGED
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // NEW: values are read above, now clean the address bar: no temp token left in history, no error coming back on reload
+  // must stay ABOVE the "if (user) return" below, hooks cant come after an early return
+  useEffect(() => {
+    if (location.hash || location.search) navigate('/login', { replace: true });
+  }, [location.hash, location.search, navigate]);
 
   //RequireAuth stashes where the user was headed so we can send them back
   const from = (location.state as { from?: string } | null)?.from ?? '/feed';
 
   if (user) return <Navigate to={from} replace />;
+
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -145,6 +168,16 @@ export const LoginPage: React.FC = () => {
               ? t('auth.verify', 'Verify')
               : t('auth.login', 'Log in')}
           </Button>
+
+          {mode !== '2fa' && (
+            //a real link, not fetch: the browser has to actually go to github.com and show its page
+            <a
+              href="/api/auth/github"
+              className="flex w-full items-center justify-center rounded-xl border-2 border-brand-muted/40 px-5 py-3 text-sm font-bold text-brand-text transition-all duration-150 hover:bg-brand-muted/10"
+            >
+              {t('auth.githubLogin', 'Continue with GitHub')}
+            </a>
+          )}
 
           <p className="text-xs text-center text-brand-muted">
             {mode === 'login' && (
