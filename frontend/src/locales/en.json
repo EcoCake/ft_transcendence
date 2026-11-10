@@ -141,7 +141,9 @@
     "followers_other": "followers",
     "following_one": "following",
     "following_other": "following",
-    "message": "Message"
+    "message": "Message",
+    "uploading": "Uploading…",
+    "uploadError": "Could not upload the image. Use a JPG, PNG, WEBP or GIF under 5 MB."
   },
   "notifications": {
     "title": "Notifications",

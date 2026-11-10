@@ -7,6 +7,7 @@ import type { useFeed } from '../hooks/useFeed';
 import type { PostAuthor } from '../types/post';
 import { usePublicProfile } from '../hooks/usePublicProfile';
 import { useChat } from '../hooks/useChat';
+import { api } from '../lib/api';
 
 type FeedState = ReturnType<typeof useFeed>;
 
@@ -15,14 +16,23 @@ interface ProfileContentProps {
   profileUser: PostAuthor;
   isOwnProfile: boolean;
   profileBio: string;
+  profileBanner?: string;
 }
 
 //keyed by username in ProfilePage so switching profiles remounts this and
 //useProfile starts clean instead of briefly showing the previous persons data
-const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOwnProfile, profileBio }) => {
-  const { user, updateProfile } = useAuth();
+const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOwnProfile, profileBio, profileBanner }) => {
+  const { user, updateProfile, refreshUser } = useAuth();
   const profile = useProfile(profileUser.id);
   const { openChatWithUser } = useChat();
+
+  //sends the picked image to the backend, then reloads our user so the new picture shows everywhere
+  const uploadImage = async (kind: 'avatar' | 'banner', file: File) => {
+    const box = new FormData();
+    box.append('file', file); //"file" = the name the backend reads, FileInterceptor('file')
+    await api.post(`/auth/me/${kind}`, box);
+    await refreshUser();
+  };
 
   const userPosts = feed.posts.filter((p) => p.author.id === profileUser.id);
   //own reblogs come straight from the feed state so reblogging from the feed
@@ -38,6 +48,9 @@ const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOw
       isOwnProfile={isOwnProfile}
       bio={isOwnProfile ? user?.bio ?? '' : profileBio}
       onSaveBio={(bio) => updateProfile({ bio })}
+      onUploadAvatar={(file) => uploadImage('avatar', file)}
+      onUploadBanner={(file) => uploadImage('banner', file)}
+      banner={isOwnProfile ? user?.bannerUrl ?? undefined : profileBanner}
       userPosts={userPosts}
       rebloggedPosts={rebloggedPosts}
       followersCount={profile.followers.length}
@@ -92,6 +105,7 @@ export const ProfilePage: React.FC = () => {
         //profileBio is required by ProfileContent, without it the build failed
         //and other peoples bios stayed empty. bio is null in the db when unset -> ''
         profileBio={publicProfile?.bio ?? ''}
+        profileBanner={publicProfile?.banner}
       />
     </div>
   );
