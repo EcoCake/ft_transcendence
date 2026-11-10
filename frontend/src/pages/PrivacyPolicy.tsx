@@ -6,7 +6,7 @@ export const PrivacyPolicy: React.FC = () => {
     <div className="w-full max-w-3xl mx-auto">
       <SectionCard
         title="PRIVACY POLICY"
-        description="Last updated: July 2026"
+        description="Last updated: November 2026"
       >
         <div className="space-y-4 text-sm text-brand-text/90 leading-relaxed break-words font-medium">
           <section>

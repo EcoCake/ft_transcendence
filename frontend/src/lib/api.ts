@@ -40,12 +40,17 @@ const isAuthEntryRoute = (method: string, path: string) =>
   (method === 'GET' && path === '/auth/me');
 
 const request = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+  //files go as FormData (multipart), everything else as json
+  const isForm = body instanceof FormData;
+
   const res = await fetch(`${API_BASE}${path}`, {
     method,
     credentials: 'include',
-    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    //no Content-Type for FormData: the browser writes it itself, including the boundary that separates the parts
+    headers: body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body), //body empty if yes undef, else is it file(isform), yes send as is else send json
   });
+
 
   //unfollow/unreblog return void -> empty body, res.json() would throw on it
   const text = await res.text();

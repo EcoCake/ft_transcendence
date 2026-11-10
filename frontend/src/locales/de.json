@@ -141,7 +141,9 @@
     "followers_other": "Follower",
     "following_one": "folgt",
     "following_other": "folgt",
-    "message": "Nachricht"
+    "message": "Nachricht",
+    "uploading": "Wird hochgeladen…",
+    "uploadError": "Das Bild konnte nicht hochgeladen werden. Verwende JPG, PNG, WEBP oder GIF unter 5 MB."
   },
   "notifications": {
     "title": "Benachrichtigungen",

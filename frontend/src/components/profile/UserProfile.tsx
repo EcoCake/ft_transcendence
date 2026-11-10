@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
@@ -11,6 +11,9 @@ interface UserProfileProps {
   isOwnProfile: boolean;
   bio: string;
   onSaveBio: (bio: string) => Promise<void>;
+  onUploadAvatar: (file: File) => Promise<void>;
+  onUploadBanner: (file: File) => Promise<void>;
+  banner?: string; //saved banner url
   userPosts: Post[];
   rebloggedPosts: Post[];
   followersCount: number;
@@ -36,6 +39,9 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   isOwnProfile,
   bio,
   onSaveBio,
+  onUploadAvatar,
+  onUploadBanner,
+  banner,
   userPosts,
   rebloggedPosts,
   followersCount,
@@ -58,9 +64,9 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   const [activeTab, setActiveTab] = useState<'posts' | 'reblogs'>('posts');
   const visiblePosts = activeTab === 'posts' ? userPosts : rebloggedPosts;
 
-  // img states
-  const [bannerUrl, setBannerUrl] = useState<string | null>(null);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  // upload states
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   // bio states, saved bio comes from the backend via props
   const [isEditingBio, setIsEditingBio] = useState(false);
@@ -72,35 +78,27 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
-  // revoke on replacement and on unmount, each url tracked independently
-  // so replacing one doesn't revoke the other's still-displayed blob url
-  useEffect(() => {
-    return () => {
-      if (bannerUrl) URL.revokeObjectURL(bannerUrl);
-    };
-  }, [bannerUrl]);
 
-  useEffect(() => {
-    return () => {
-      if (avatarUrl) URL.revokeObjectURL(avatarUrl);
-    };
-  }, [avatarUrl]);
-
-  // TODO(backend): no file upload endpoint yet, banner/avatar are local previews only
-  // img uploasd handler
-  const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  //sends the picked file to the page (which uploads it), the new picture then comes back through the props
+  const handleUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>, //file was picked event, fired from onChange
+    upload: (file: File) => Promise<void>,
+  ) => {
     const file = e.target.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-      setBannerUrl(URL.createObjectURL(file));
+    e.target.value = ''; //empty the picker so choosing the same file again still works
+    if (!file) return;
+
+    setIsUploading(true);
+    setUploadError(null);
+    try {
+      await upload(file);
+    } catch {
+      setUploadError(t('profile.uploadError', 'Could not upload the image. Use a JPG, PNG, WEBP or GIF under 5 MB.'));
+    } finally {
+      setIsUploading(false);
     }
   };
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-      setAvatarUrl(URL.createObjectURL(file));
-    }
-  };
 
   // bio handler
   const handleSaveBio = async () => {
@@ -123,9 +121,9 @@ export const UserProfile: React.FC<UserProfileProps> = ({
         
         {/* banner*/}
         <div className="relative h-48 sm:h-56 w-full bg-brand-accent/20 group overflow-hidden">
-          {bannerUrl ? (
+          {banner ? (
             <img
-              src={bannerUrl}
+              src={banner}
               alt={t('profile.bannerAlt', 'Profile banner')}
               className="w-full h-full object-cover"
             />
@@ -140,6 +138,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
             <button
               type="button"
               onClick={() => bannerInputRef.current?.click()}
+              disabled={isUploading}
               className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer backdrop-blur-[2px]"
               title={t('profile.uploadBanner', 'Upload banner photo')}
             >
@@ -152,8 +151,8 @@ export const UserProfile: React.FC<UserProfileProps> = ({
           <input
             ref={bannerInputRef}
             type="file"
-            accept="image/*"
-            onChange={handleBannerUpload}
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={(e) => handleUpload(e, onUploadBanner)}
             className="hidden"
           />
         </div>
@@ -161,9 +160,9 @@ export const UserProfile: React.FC<UserProfileProps> = ({
         {/* pfp section */}
         <div className="relative flex justify-center -mt-16 sm:-mt-20 z-10">
           <div className="relative group w-32 h-32 sm:w-36 sm:h-36 rounded-full border-4 border-brand-surface bg-brand-surface overflow-hidden shadow-xl">
-            {avatarUrl || profileUser.avatar ? (
+            {profileUser.avatar ? (
               <img
-                src={avatarUrl ?? profileUser.avatar}
+                src={profileUser.avatar}
                 alt={profileUser.name}
                 className="w-full h-full object-cover"
               />
@@ -178,6 +177,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
               <button
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}
+                disabled={isUploading}
                 className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer backdrop-blur-[2px]"
                 title={t('profile.uploadAvatar', 'Upload profile picture')}
               >
@@ -190,8 +190,8 @@ export const UserProfile: React.FC<UserProfileProps> = ({
             <input
               ref={avatarInputRef}
               type="file"
-              accept="image/*"
-              onChange={handleAvatarUpload}
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={(e) => handleUpload(e, onUploadAvatar)}
               className="hidden"
             />
           </div>
@@ -199,6 +199,17 @@ export const UserProfile: React.FC<UserProfileProps> = ({
 
         {/* user meta and bio info */}
         <div className="text-center px-6 pt-3 pb-6 space-y-3">
+          {isUploading && (
+            <p className="text-xs font-semibold text-brand-muted" role="status">
+              {t('profile.uploading', 'Uploading…')}
+            </p>
+          )}
+          {uploadError && (
+            <p className="text-xs font-semibold text-danger break-words" role="alert">
+              {uploadError}
+            </p>
+          )}
+
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-brand-text">
               {profileUser.name}
