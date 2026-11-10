@@ -13,7 +13,7 @@ interface UserProfileProps {
   onSaveBio: (bio: string) => Promise<void>;
   onUploadAvatar: (file: File) => Promise<void>;
   onUploadBanner: (file: File) => Promise<void>;
-  banner?: string; //saved banner url, passed in step 4
+  banner?: string; //saved banner url
   userPosts: Post[];
   rebloggedPosts: Post[];
   followersCount: number;
