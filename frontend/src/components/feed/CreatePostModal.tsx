@@ -33,11 +33,11 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   const handlePostCreate: CreatePostHandler = async (
     content,
     tags,
-    imageUrl,
+    imageFile,
     type,
     extra
   ) => {
-    await onPostCreate(content, tags, imageUrl, type, extra);
+    await onPostCreate(content, tags, imageFile, type, extra);
     onClose();
   };
 

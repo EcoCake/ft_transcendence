@@ -13,6 +13,7 @@ import { LikesService } from '../likes/likes.service';
 import { ReblogsService } from '../reblogs/reblogs.service';
 import { CommentsService } from '../comments/comments.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { deleteUpload } from '../multer.config';
 
 //what the feed is allowed to show about a posts author NOT the full User row:
 //Post.author is eager loaded so without this GET /api/posts would hand out every
@@ -71,7 +72,7 @@ export class PostsService {
     };
   }
 
-  async create(dto: CreatePostDto, authorId: string): Promise<PostResponse> {
+  async create(dto: CreatePostDto, authorId: string, imageUrl?: string): Promise<PostResponse> {
     //authorId comes from the verified JWT (JwtAuthGuard) not the request body so this can only
     //ever be the logged in user. still refetch instead of trusting the token blindly incase the
     //account got deleted after the token was issued
@@ -85,11 +86,12 @@ export class PostsService {
       content: dto.content,
       tags: dto.tags ?? [],
       type: dto.type ?? PostType.TEXT,
-      imageUrl: dto.imageUrl,
+      imageUrl, //written by the controller from the saved file, nolonger from the request body
       linkUrl: dto.linkUrl,
       quoteAttribution: dto.quoteAttribution,
     });
 
+    //if this throws, UploadCleanupInterceptor on the controller deletes the uploaded file
     const saved = await this.postsRepository.save(post);
     const response = this.toResponse(saved);
     //db first, socket second: everyone elses feed gets the new post on top without a refresh.
@@ -149,7 +151,10 @@ export class PostsService {
     if (post.author.id !== userId && !(await this.usersService.isStaff(userId))) {
       throw new ForbiddenException('not your post');
     }
+    const imageUrl = post.imageUrl; //grab it before remove() touches the entity
     await this.postsRepository.remove(post);
+    await deleteUpload(imageUrl); //post is gone from the db first, then its file
+
     //postId from the param, not post.id: typeorm's remove() clears the id on the entity it removed
     this.realtime.emitToAll('post:deleted', { postId });
   }

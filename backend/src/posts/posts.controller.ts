@@ -19,15 +19,38 @@ import type { RequestWithUser } from '../auth/jwt-auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Express } from 'express';
 import { multerConfig, UPLOADS_URL_PREFIX } from '../multer.config';
+import { UploadCleanupInterceptor } from '../upload-cleanup.interceptor';
+import { PostType } from './post.entity';
 
 @Controller('posts')
 export class PostsController {
   constructor(private postsService: PostsService) {}
 
   @UseGuards(JwtAuthGuard) //must be logged in, cookie checked and verified here
-  @Post() //POST /api/posts
-  async create(@Body() dto: CreatePostDto, @Req() req: RequestWithUser) {
-    return this.postsService.create(dto, req.user.sub);
+  @Post() //POST /api/posts, json for text/link/quote posts, FormData with a "file" for photo posts
+  //FileInterceptor checks type + 5MB and saves it (does nothing for json),
+  //UploadCleanupInterceptor deletes that file again if the post gets refused for any reason
+  @UseInterceptors(FileInterceptor('file', multerConfig), UploadCleanupInterceptor)
+  async create(
+    @Body() dto: CreatePostDto,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Req() req: RequestWithUser,
+  ) {
+    //the server writes the link from the file it just saved, the browser never gets to pick one
+    const imageUrl = file ? `${UPLOADS_URL_PREFIX}${file.filename}` : undefined;
+    const isPhoto = dto.type === PostType.PHOTO;
+
+    if (isPhoto && !imageUrl) {
+      throw new BadRequestException('photo posts need an image');
+    }
+    if (!isPhoto && imageUrl) {
+      throw new BadRequestException('only photo posts can have an image');
+    }
+    if (!isPhoto && !dto.content) {
+      throw new BadRequestException('content should not be empty'); //the isnotempty check from the dto is here now cuz photos can have no text
+    }
+
+    return this.postsService.create(dto, req.user.sub, imageUrl);
   }
 
   @Get() //GET /api/posts, whole feed for now, no pagination yet
@@ -52,14 +75,4 @@ export class PostsController {
     await this.postsService.remove(id, req.user.sub);
     return { message: 'post deleted' };
   }
-  
-  //saves image and hands back link
-  @UseGuards(JwtAuthGuard) 
-  @Post('upload-image')
-  @UseInterceptors(FileInterceptor('file', multerConfig)) //same as ina uth controller, makes file go thru filters
-  async uploadPostImage(@UploadedFile() file: Express.Multer.File) {
-	  if (!file) 
-      throw new BadRequestException('no file uploaded');
-	  return { imageUrl: `${UPLOADS_URL_PREFIX}${file.filename}` };
-}
 }

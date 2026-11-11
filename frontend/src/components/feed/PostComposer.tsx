@@ -31,6 +31,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null); //the real file to upload, imagePreview is only for showing it
   const [isDragging, setIsDragging] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [attribution, setAttribution] = useState('');
@@ -54,10 +55,17 @@ export const PostComposer: React.FC<PostComposerProps> = ({
       ? isSafeUrl(linkUrl)
       : content.trim().length > 0 || imagePreview !== null;
 
+  //an image turns the post into a photo post, so link/quote posts cant take one
+  //(it would silently drop their link/attribution)
+  const canAttachImage = postType === 'text' || postType === 'photo';
+
   const processFile = (file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    const previewUrl = URL.createObjectURL(file);
-    setImagePreview(previewUrl);
+    if (!canAttachImage) return;
+    //drag and drop skips the pickers accept list, so check the type here too
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) return;
+    if (imagePreview) URL.revokeObjectURL(imagePreview); //if picked 2nd image: free the 1st preview
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,12 +78,13 @@ export const PostComposer: React.FC<PostComposerProps> = ({
       URL.revokeObjectURL(imagePreview);
     }
     setImagePreview(null);
+    setImageFile(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
+    e.preventDefault(); //still needed so dropping a file doesnt make the browser open it
+    if (canAttachImage) setIsDragging(true);
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
@@ -122,7 +131,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
 
     setIsSubmitting(true);
     try {
-      await onPostCreate(content.trim(), tags, imagePreview || undefined, postType, {
+      await onPostCreate(content.trim(), tags, imageFile ?? undefined, postType, {
         linkUrl: linkUrl.trim() || undefined,
         quoteAttribution: attribution.trim() || undefined,
       });
@@ -137,7 +146,9 @@ export const PostComposer: React.FC<PostComposerProps> = ({
     setContent('');
     setTags([]);
     setTagInput('');
+    if (imagePreview) URL.revokeObjectURL(imagePreview); //free the preview, the real image comes from server
     setImagePreview(null);
+    setImageFile(null);
     setLinkUrl('');
     setAttribution('');
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -255,22 +266,24 @@ export const PostComposer: React.FC<PostComposerProps> = ({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={handleFileChange}
               className="hidden"
             />
 
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="text-brand-muted hover:text-brand-text p-1.5 rounded-lg hover:bg-brand-surface/60 transition-colors flex items-center gap-1 text-xs font-semibold shrink-0"
-              title={t('composer.attachImage', 'Attach image')}
-            >
-              <span>🖼️</span>
-              <span className="hidden sm:inline">
-                {t('composer.image', 'Image')}
-              </span>
-            </button>
+            {canAttachImage && (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="text-brand-muted hover:text-brand-text p-1.5 rounded-lg hover:bg-brand-surface/60 transition-colors flex items-center gap-1 text-xs font-semibold shrink-0"
+                title={t('composer.attachImage', 'Attach image')}
+              >
+                <span>🖼️</span>
+                <span className="hidden sm:inline">
+                  {t('composer.image', 'Image')}
+                </span>
+              </button>
+            )}
 
             <div className="flex items-center gap-1.5 flex-1 min-w-0">
               <span

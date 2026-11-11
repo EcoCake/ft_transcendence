@@ -63,8 +63,7 @@
     "attachImage": "Bild anhängen",
     "previewAlt": "Vorschau des Anhangs",
     "removeImage": "Bild entfernen",
-    "removeTag": "Klicken, um Tag zu entfernen",
-    "uploadUnsupported": "Bild-Uploads werden noch nicht unterstützt"
+    "removeTag": "Klicken, um Tag zu entfernen"
   },
   "feed": {
     "noPosts": "Keine Beiträge gefunden.",

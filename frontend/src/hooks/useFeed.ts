@@ -305,25 +305,33 @@ export const useFeed = () => {
   const createPost = async (
     content: string,
     tags: string[],
-    imageUrl?: string,
+    imageFile?: File,
     type: PostType = 'text',
     extra?: PostCreateExtra
   ) => {
     try {
-      //composer hands us a blob: preview url, which only exists in this tab.
-      //backend has no upload endpoint yet so refuse rather than store a dead link
-      if (imageUrl?.startsWith('blob:')) {
-        throw new Error(i18n.t('composer.uploadUnsupported', 'Image uploads are not supported yet'));
+      let body: unknown;
+
+      if (imageFile) {
+        //photo post: everything goes in a FormData box, the backend saves the file and writes the link itself
+        const box = new FormData();
+        box.append('file', imageFile); // FileInterceptor needs'file'
+        box.append('content', content);
+        box.append('type', 'photo'); //a picture makes it a photo post, the backend refuses pictures on any other type
+        tags.forEach((tag) => box.append('tags', tag)); //one entry per tag, the dto turns them back into a list
+        body = box;
+      } else {
+        //every other post stays plain json as we had before
+        body = {
+          content,
+          tags,
+          type,
+          linkUrl: extra?.linkUrl,
+          quoteAttribution: extra?.quoteAttribution,
+        };
       }
 
-      const created = await api.post<ApiPost>('/posts', {
-        content,
-        tags,
-        type,
-        imageUrl,
-        linkUrl: extra?.linkUrl,
-        quoteAttribution: extra?.quoteAttribution,
-      });
+      const created = await api.post<ApiPost>('/posts', body);
       setPosts((prev) => prependPost(prev, created));
     } catch (err) {
       setError(errorMessage(err));

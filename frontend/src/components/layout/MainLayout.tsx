@@ -24,11 +24,11 @@ export const MainLayout: React.FC = () => {
   const handlePostCreate: typeof feedState.createPost = async (
     content,
     tags,
-    imageUrl,
+    imageFile,
     type,
     extra
   ) => {
-    await feedState.createPost(content, tags, imageUrl, type, extra);
+    await feedState.createPost(content, tags, imageFile, type, extra);
     if (location.pathname !== '/feed') navigate('/feed');
   };
 

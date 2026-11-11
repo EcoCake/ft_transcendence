@@ -16,14 +16,14 @@ export class CreatePostDto {
   //meant anyone could post as anyone the author now comes from JwtAuthGuard/req.user instead
   //see posts.controller.ts
 
-  //trim first: IsNotEmpty alone only rejects "", "   " would still get thru since
-  //its not === '' until trimmed (same trim-then-validate pattern as email in login/register dto)
+  //trim first so "  " counts as empty, then controller will refuse empty text on non photo post
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
-  @IsString()
-  @IsNotEmpty()
+  @IsString() //can b empty cuz of photo posts
   @MaxLength(500)
   content: string;
 
+  //with a file the post comes as FormData, where 1 tag arrives as plain text and 2+ as a list: always make it a list
+  @Transform(({ value }) => (typeof value === 'string' ? [value] : value))
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(5) //max 5 tags
@@ -34,12 +34,7 @@ export class CreatePostDto {
   @IsEnum(PostType)
   type?: PostType;
 
-  //each of these is only required when its matching type is set so a text post
-  //doesnt need an imageUrl and a photo post cant skip it
-  @ValidateIf((dto: CreatePostDto) => dto.type === PostType.PHOTO)
-  @IsString()
-  @IsNotEmpty()
-  imageUrl?: string;
+  //only checked for their own post type: a link post must have a linkUrl, a quote post must have a quoteAttribution, other posts skip them
 
   @ValidateIf((dto: CreatePostDto) => dto.type === PostType.LINK)
   @IsString()

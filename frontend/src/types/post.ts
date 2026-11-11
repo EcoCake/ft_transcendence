@@ -44,7 +44,7 @@ export interface PostCreateExtra {
 export type CreatePostHandler = (
   content: string,
   tags: string[],
-  imageUrl?: string,
+  imageFile?: File, //the picked image itself, useFeed uploads it
   type?: PostType,
   extra?: PostCreateExtra
 ) => Promise<void>;
