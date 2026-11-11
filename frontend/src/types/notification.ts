@@ -1,5 +1,5 @@
 //same shape as PublicNotification in backend/src/notifications/notifications.service.ts
-export type NotificationType = 'like' | 'reblog' | 'follow';
+export type NotificationType = 'like' | 'reblog' | 'follow' | 'comment';
 
 export interface AppNotification {
   id: string;
@@ -15,8 +15,9 @@ export interface AppNotification {
   createdAt: string;
 }
 
-//GET /notifications
+//GET /notifications?before=&limit=, one page newest first
 export interface NotificationsResponse {
   items: AppNotification[];
   unreadCount: number;
+  hasMore: boolean; //theres an older page, load it with before = createdAt of the last item
 }

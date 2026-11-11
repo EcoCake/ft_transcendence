@@ -6,6 +6,7 @@ import { UsersService } from '../users/users.service';
 import { User } from '../users/user.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/notification.entity';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 
 //same system as in postservice since eager
 export interface PublicUser {
@@ -22,6 +23,7 @@ export class FollowsService {
 		private followsRepository: Repository<Follow>,
 		private usersService: UsersService,
 		private notifications: NotificationsService,
+		private realtime: RealtimeGateway,
 	) {}
 
 	private toPublicUser(user: User): PublicUser {
@@ -33,6 +35,18 @@ export class FollowsService {
 		};
 	}
 
+
+	//db first, socket second. ONE event to everyone with both users (public info only, same as the follower lists)
+	//every open profile page checks: is it about the user im looking at? followed -> their followers list,
+	//follower -> their following list. frontend adds/removes by id so the clicker (already updated
+	//optimistically) and their other tabs dont count twice
+	private announceFollow(follower: User, followed: User, isFollowing: boolean): void {
+		this.realtime.emitToAll('follow:changed', {
+			follower: this.toPublicUser(follower),
+			followed: this.toPublicUser(followed),
+			isFollowing,
+		});
+	}
 
 	async follow(followerId: string, followedId: string): Promise<{ follower: PublicUser; followed: PublicUser }> 
 	{
@@ -57,6 +71,7 @@ export class FollowsService {
 		const follow = this.followsRepository.create({follower, followed});
 		const saved = await this.followsRepository.save(follow);
 		this.notifications.notify(followedId, followerId, NotificationType.FOLLOW);
+		this.announceFollow(saved.follower, saved.followed, true);
 		return {
 			follower: this.toPublicUser(saved.follower),
 			followed: this.toPublicUser(saved.followed),
@@ -72,8 +87,10 @@ export class FollowsService {
 		if (!existing) {
 			throw new NotFoundException('not following this user');
 		}
+		const { follower, followed } = existing; //eager, grab them before remove() strips the ids
 		await this.followsRepository.remove(existing);
 		this.notifications.retract(followedId, followerId, NotificationType.FOLLOW);
+		this.announceFollow(follower, followed, false);
 	}
 
 	async findFollowers(userId: string): Promise<PublicUser[]> 

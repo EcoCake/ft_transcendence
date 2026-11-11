@@ -151,7 +151,18 @@
     "empty": "Noch keine Benachrichtigungen",
     "liked": "hat deinen Beitrag geliked",
     "reblogged": "hat deinen Beitrag rebloggt",
-    "followed": "folgt dir jetzt"
+    "followed": "folgt dir jetzt",
+    "commented": "hat deinen Post kommentiert",
+    "showAll": "Alle Benachrichtigungen anzeigen",
+    "loadMore": "Ältere Benachrichtigungen laden",
+    "loadingMore": "Wird geladen..."
+  },
+  "postPage": {
+    "back": "Zurück zum Feed",
+    "missingTitle": "Dieser Post ist weg",
+    "missingBody": "Er wurde gelöscht oder hat nie existiert.",
+    "loadError": "Dieser Post konnte nicht geladen werden.",
+    "retry": "Erneut versuchen"
   },
   "chat": {
     "title": "Nachrichten",

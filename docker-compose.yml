@@ -39,10 +39,9 @@ services:
     volumes:
       - ./frontend:/usr/src/app
       - /usr/src/app/node_modules
-    # We can remove ports: - "5173:5173" here later if we want to force traffic through Caddy, 
-    # but let's leave it for now so we can bypass Caddy while debugging
-    ports: 
-      - "5173:5173"
+    # no host port on purpose, same as backend: the only way in is https://localhost thru caddy,
+    # so the page is always https and every websocket (our socket.io + vite hmr) is wss.
+    # with 5173 open the app also loaded on plain http://localhost:5173 (ws://, no /api proxy, secure cookies dropped)
     depends_on:
       - backend
 

@@ -2,14 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import i18n from '../i18n';
 import { useAuth } from './useAuth';
+import { useSocket } from './useSocket';
+import type { FollowUser } from '../types/follow';
 
-//shape of GET /follows/:id/followers|following (backend PublicUser)
-export interface FollowUser {
-  id: string;
-  username: string;
-  displayName?: string;
-  avatar?: string;
-}
+export type { FollowUser };
+
+//add/remove by id, never twice: our own optimistic click and the socket echo of it both land here
+const withUser = (list: FollowUser[], u: FollowUser) =>
+  list.some((f) => f.id === u.id) ? list : [...list, u];
+const withoutUser = (list: FollowUser[], id: string) =>
+  list.some((f) => f.id === id) ? list.filter((f) => f.id !== id) : list;
 
 const errorMessage = (err: unknown) =>
   err instanceof Error ? err.message : i18n.t('common.genericError', 'Something went wrong');
@@ -18,6 +20,7 @@ const errorMessage = (err: unknown) =>
 // //(see usePublicProfile), can be empty while loading or for an unknown user -> nothing fetched, no follow
 export const useProfile = (userId: string) => {
   const { user } = useAuth();
+  const { socket } = useSocket();
   const [followers, setFollowers] = useState<FollowUser[]>([]);
   const [following, setFollowing] = useState<FollowUser[]>([]);
   const [rebloggedPostIds, setRebloggedPostIds] = useState<Set<string>>(new Set());
@@ -48,6 +51,45 @@ export const useProfile = (userId: string) => {
     };
   }, [userId]);
 
+  //live follower/following counts. the event goes to everyone, we only care if it touches this profile:
+  //they got followed -> followers list, they followed someone -> following list
+  useEffect(() => {
+    if (!socket || !userId) return;
+
+    const handleFollow = ({ follower, followed, isFollowing: nowFollowing }: {
+      follower: FollowUser;
+      followed: FollowUser;
+      isFollowing: boolean;
+    }) => {
+      if (followed.id === userId) {
+        setFollowers((prev) => (nowFollowing ? withUser(prev, follower) : withoutUser(prev, follower.id)));
+      }
+      if (follower.id === userId) {
+        setFollowing((prev) => (nowFollowing ? withUser(prev, followed) : withoutUser(prev, followed.id)));
+      }
+    };
+
+    //socket.io doesnt replay events we missed while disconnected, so refetch the lists once back (same as useFeed)
+    const handleReconnect = () => {
+      Promise.all([
+        api.get<FollowUser[]>(`/follows/${userId}/followers`),
+        api.get<FollowUser[]>(`/follows/${userId}/following`),
+      ])
+        .then(([followersRes, followingRes]) => {
+          setFollowers(followersRes);
+          setFollowing(followingRes);
+        })
+        .catch(() => {}); //keep what we have, next event or reload fixes it
+    };
+
+    socket.on('follow:changed', handleFollow);
+    socket.io.on('reconnect', handleReconnect);
+    return () => {
+      socket.off('follow:changed', handleFollow);
+      socket.io.off('reconnect', handleReconnect);
+    };
+  }, [socket, userId]);
+
   const isFollowing = Boolean(user && followers.some((f) => f.id === user.id));
 
   //optimistic, rolled back if the api refuses (eg 409 already following)
@@ -63,16 +105,12 @@ export const useProfile = (userId: string) => {
 
     setIsTogglingFollow(true);
     setError(null);
-    setFollowers((prev) =>
-      wasFollowing ? prev.filter((f) => f.id !== user.id) : [...prev, me]
-    );
+    setFollowers((prev) => (wasFollowing ? withoutUser(prev, user.id) : withUser(prev, me)));
     try {
       if (wasFollowing) await api.delete(`/follows/${userId}`);
       else await api.post(`/follows/${userId}`);
     } catch (err) {
-      setFollowers((prev) =>
-        wasFollowing ? [...prev, me] : prev.filter((f) => f.id !== user.id)
-      );
+      setFollowers((prev) => (wasFollowing ? withUser(prev, me) : withoutUser(prev, user.id)));
       setError(errorMessage(err));
     } finally {
       setIsTogglingFollow(false);

@@ -6,9 +6,10 @@ import { FollowsController } from './follows.controller';
 import { UsersModule } from '../users/users.module';
 import { AuthModule } from '../auth/auth.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { RealtimeModule } from '../realtime/realtime.module';
 
 @Module({
-	imports: [TypeOrmModule.forFeature([Follow]), UsersModule, AuthModule, NotificationsModule],
+	imports: [TypeOrmModule.forFeature([Follow]), UsersModule, AuthModule, NotificationsModule, RealtimeModule],
 	controllers: [FollowsController],
 	providers: [FollowsService],
 	exports: [FollowsService], //chat checks mutual follows to sort dms into inbox vs requests

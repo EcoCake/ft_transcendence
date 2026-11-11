@@ -332,14 +332,44 @@ export const useFeed = () => {
   };
 
   //only drop it from the list once the backend actually deleted it (403 if its not ours)
-  const deletePost = async (postId: string) => {
+  //true if it worked, so the post page knows whether to go back to the feed
+  const deletePost = async (postId: string): Promise<boolean> => {
     try {
       await api.delete(`/posts/${postId}`);
       setPosts((prev) => prev.filter((p) => p.id !== postId));
+      return true;
     } catch (err) {
       setError(errorMessage(err));
+      return false;
     }
   };
+
+  //post page for a post thats not in our list (once the feed is paginated, an old post from a
+  //notification wont be loaded). fetch just that one and slot it in by date, from then on it gets
+  //the same live likes/comments/delete as everything else. 'missing' = it doesnt exist (deleted),
+  //'error' = couldnt ask (network), so the page doesnt claim a post is gone when were just offline
+  const ensurePost = useCallback(
+    async (postId: string): Promise<'found' | 'missing' | 'error'> => {
+      try {
+        const [raw, myReblogs, myLikes] = await Promise.all([
+          api.get<ApiPost>(`/posts/by-id/${postId}`),
+          api.get<{ id: string }[]>(`/reblogs/user/${userId}`),
+          api.get<string[]>('/posts/liked'),
+        ]);
+        const post = toPost(raw, new Set(myReblogs.map((p) => p.id)), new Set(myLikes));
+        setPosts((prev) => {
+          if (prev.some((p) => p.id === post.id)) return prev;
+          const at = prev.findIndex((p) => p.createdAt < post.createdAt); //newest first like the feed
+          return at === -1 ? [...prev, post] : [...prev.slice(0, at), post, ...prev.slice(at)];
+        });
+        return 'found';
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 404 || err.status === 400)) return 'missing'; //400 = not a uuid
+        return 'error';
+      }
+    },
+    [userId]
+  );
 
   //nudge only the count back, used when the server says the like state was already what we wanted
   const applyLikeCountOnly = (postId: string, up: boolean) => {
@@ -494,6 +524,8 @@ export const useFeed = () => {
   return {
     currentUser,
     posts: filteredPosts,
+    allPosts: postsWithLiveAuthor, //ignores the search box, for the post page
+    ensurePost,
     isLoading,
     error,
     clearError,
