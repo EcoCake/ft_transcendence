@@ -31,6 +31,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null); //the real file to upload, imagePreview is only for showing it
   const [isDragging, setIsDragging] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [attribution, setAttribution] = useState('');
@@ -55,9 +56,11 @@ export const PostComposer: React.FC<PostComposerProps> = ({
       : content.trim().length > 0 || imagePreview !== null;
 
   const processFile = (file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    const previewUrl = URL.createObjectURL(file);
-    setImagePreview(previewUrl);
+    //drag and drop skips the pickers accept list, so check the type here too
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) return;
+    if (imagePreview) URL.revokeObjectURL(imagePreview); //if picked 2nd image: free the 1st preview
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,6 +73,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
       URL.revokeObjectURL(imagePreview);
     }
     setImagePreview(null);
+    setImageFile(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -122,7 +126,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
 
     setIsSubmitting(true);
     try {
-      await onPostCreate(content.trim(), tags, imagePreview || undefined, postType, {
+      await onPostCreate(content.trim(), tags, imageFile ?? undefined, postType, {
         linkUrl: linkUrl.trim() || undefined,
         quoteAttribution: attribution.trim() || undefined,
       });
@@ -137,7 +141,9 @@ export const PostComposer: React.FC<PostComposerProps> = ({
     setContent('');
     setTags([]);
     setTagInput('');
+    if (imagePreview) URL.revokeObjectURL(imagePreview); //free the preview, the real image comes from server
     setImagePreview(null);
+    setImageFile(null);
     setLinkUrl('');
     setAttribution('');
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -255,7 +261,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={handleFileChange}
               className="hidden"
             />
