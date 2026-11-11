@@ -78,7 +78,6 @@ export class PostsService {
     //account got deleted after the token was issued
     const author = await this.usersService.findById(authorId);
     if (!author) {
-       await deleteUpload(imageUrl);
       throw new NotFoundException('author not found');
     }
 
@@ -92,13 +91,8 @@ export class PostsService {
       quoteAttribution: dto.quoteAttribution,
     });
 
-    let saved: Post;
-    try {
-      saved = await this.postsRepository.save(post);
-    } catch (error) {
-      await deleteUpload(imageUrl); //db said no, so the file would belong to nothing
-      throw error;
-    }
+    //if this throws, UploadCleanupInterceptor on the controller deletes the uploaded file
+    const saved = await this.postsRepository.save(post);
     const response = this.toResponse(saved);
     //db first, socket second: everyone elses feed gets the new post on top without a refresh.
     //same public shape as GET /posts (toPublicAuthor) so no email or other private fields go out

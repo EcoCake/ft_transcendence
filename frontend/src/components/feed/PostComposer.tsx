@@ -55,7 +55,12 @@ export const PostComposer: React.FC<PostComposerProps> = ({
       ? isSafeUrl(linkUrl)
       : content.trim().length > 0 || imagePreview !== null;
 
+  //an image turns the post into a photo post, so link/quote posts cant take one
+  //(it would silently drop their link/attribution)
+  const canAttachImage = postType === 'text' || postType === 'photo';
+
   const processFile = (file: File) => {
+    if (!canAttachImage) return;
     //drag and drop skips the pickers accept list, so check the type here too
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) return;
     if (imagePreview) URL.revokeObjectURL(imagePreview); //if picked 2nd image: free the 1st preview
@@ -78,8 +83,8 @@ export const PostComposer: React.FC<PostComposerProps> = ({
   };
 
   const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
+    e.preventDefault(); //still needed so dropping a file doesnt make the browser open it
+    if (canAttachImage) setIsDragging(true);
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
@@ -266,17 +271,19 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               className="hidden"
             />
 
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="text-brand-muted hover:text-brand-text p-1.5 rounded-lg hover:bg-brand-surface/60 transition-colors flex items-center gap-1 text-xs font-semibold shrink-0"
-              title={t('composer.attachImage', 'Attach image')}
-            >
-              <span>🖼️</span>
-              <span className="hidden sm:inline">
-                {t('composer.image', 'Image')}
-              </span>
-            </button>
+            {canAttachImage && (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="text-brand-muted hover:text-brand-text p-1.5 rounded-lg hover:bg-brand-surface/60 transition-colors flex items-center gap-1 text-xs font-semibold shrink-0"
+                title={t('composer.attachImage', 'Attach image')}
+              >
+                <span>🖼️</span>
+                <span className="hidden sm:inline">
+                  {t('composer.image', 'Image')}
+                </span>
+              </button>
+            )}
 
             <div className="flex items-center gap-1.5 flex-1 min-w-0">
               <span

@@ -18,7 +18,8 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { RequestWithUser } from '../auth/jwt-auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Express } from 'express';
-import { multerConfig, UPLOADS_URL_PREFIX, deleteUpload } from '../multer.config';
+import { multerConfig, UPLOADS_URL_PREFIX } from '../multer.config';
+import { UploadCleanupInterceptor } from '../upload-cleanup.interceptor';
 import { PostType } from './post.entity';
 
 @Controller('posts')
@@ -27,7 +28,9 @@ export class PostsController {
 
   @UseGuards(JwtAuthGuard) //must be logged in, cookie checked and verified here
   @Post() //POST /api/posts, json for text/link/quote posts, FormData with a "file" for photo posts
-  @UseInterceptors(FileInterceptor('file', multerConfig)) //checks type + 5MB and saves it, does nothing for json
+  //FileInterceptor checks type + 5MB and saves it (does nothing for json),
+  //UploadCleanupInterceptor deletes that file again if the post gets refused for any reason
+  @UseInterceptors(FileInterceptor('file', multerConfig), UploadCleanupInterceptor)
   async create(
     @Body() dto: CreatePostDto,
     @UploadedFile() file: Express.Multer.File | undefined,
@@ -41,7 +44,6 @@ export class PostsController {
       throw new BadRequestException('photo posts need an image');
     }
     if (!isPhoto && imageUrl) {
-      await deleteUpload(imageUrl); //multer saved the file before we even checked anything, deleting it since we are refusing the post
       throw new BadRequestException('only photo posts can have an image');
     }
     if (!isPhoto && !dto.content) {
