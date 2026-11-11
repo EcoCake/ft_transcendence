@@ -151,7 +151,18 @@
     "empty": "No notifications yet",
     "liked": "liked your post",
     "reblogged": "reblogged your post",
-    "followed": "started following you"
+    "followed": "started following you",
+    "commented": "commented on your post",
+    "showAll": "Show all notifications",
+    "loadMore": "Load older notifications",
+    "loadingMore": "Loading..."
+  },
+  "postPage": {
+    "back": "Back to feed",
+    "missingTitle": "This post is gone",
+    "missingBody": "It was deleted or never existed.",
+    "loadError": "Couldn't load this post.",
+    "retry": "Try again"
   },
   "chat": {
     "title": "Messages",

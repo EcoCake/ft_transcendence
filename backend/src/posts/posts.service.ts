@@ -120,6 +120,25 @@ export class PostsService {
     );
   }
 
+  //same shape as one entry of findAll, the counts are the same grouped queries just for 1 id
+  async findOne(postId: string): Promise<PostResponse> {
+    const post = await this.postsRepository.findOne({ where: { id: postId } });
+    if (!post) {
+      throw new NotFoundException('post not found');
+    }
+    const [likeCounts, reblogCounts, commentCounts] = await Promise.all([
+      this.likesService.countsForPosts([postId]),
+      this.reblogsService.countsForPosts([postId]),
+      this.commentsService.countsForPosts([postId]),
+    ]);
+    return this.toResponse(
+      post,
+      likeCounts.get(postId) ?? 0,
+      reblogCounts.get(postId) ?? 0,
+      commentCounts.get(postId) ?? 0,
+    );
+  }
+
   async remove(postId: string, userId: string): Promise<void> {
     const post = await this.postsRepository.findOne({ where: { id: postId } });
 

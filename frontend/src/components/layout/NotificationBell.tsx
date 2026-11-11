@@ -3,15 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNotifications } from '../../hooks/useNotifications';
-import { Avatar } from '../ui/Avatar';
 import { BellIcon } from '../ui/Icons';
-import { formatRelativeTime } from '../../utils/time';
+import { NotificationItem } from '../notifications/NotificationItem';
+import { notificationTarget } from '../../utils/notifications';
 import type { AppNotification } from '../../types/notification';
 
+const BELL_PREVIEW = 5; //the dropdown shows the newest few, the rest is on /notifications
+
 export const NotificationBell: React.FC = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
+  const { notifications, unreadCount, hasMore, markRead, markAllRead } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -34,22 +36,16 @@ export const NotificationBell: React.FC = () => {
     };
   }, [isOpen]);
 
-  const actionText = (n: AppNotification) => {
-    switch (n.type) {
-      case 'like':
-        return t('notifications.liked', 'liked your post');
-      case 'reblog':
-        return t('notifications.reblogged', 'reblogged your post');
-      case 'follow':
-        return t('notifications.followed', 'started following you');
-    }
-  };
-
-  //no single post page yet, so every notification opens the profile of whoever did it
+  //likes/reblogs/comments open the post itself, follows (no post) open the profile of whoever followed
   const handleOpen = (n: AppNotification) => {
     if (!n.isRead) void markRead(n.id);
     setIsOpen(false);
-    navigate(`/profile/${n.actor.username}`);
+    navigate(notificationTarget(n));
+  };
+
+  const showAll = () => {
+    setIsOpen(false);
+    navigate('/notifications');
   };
 
   const badge = unreadCount > 9 ? '9+' : String(unreadCount);
@@ -108,35 +104,22 @@ export const NotificationBell: React.FC = () => {
               //flex-1 min-h-0: the list takes whatever height is left under the header row and scrolls,
               //instead of a fixed max-h-96 that ran off short phone screens
               <ul className="flex-1 min-h-0 overflow-y-auto py-1">
-                {notifications.map((n) => (
+                {notifications.slice(0, BELL_PREVIEW).map((n) => (
                   <li key={n.id}>
-                    <button
-                      type="button"
-                      onClick={() => handleOpen(n)}
-                      className={`w-full flex items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-brand-muted/15 ${
-                        n.isRead ? '' : 'bg-brand-accent/5'
-                      }`}
-                    >
-                      <Avatar src={n.actor.avatar} alt={n.actor.username} size="sm" className="shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs text-brand-text break-words">
-                          <span className="font-bold">{n.actor.displayName || n.actor.username}</span>{' '}
-                          {actionText(n)}
-                        </p>
-                        {n.post && (
-                          <p className="text-xs text-brand-muted truncate">{n.post.excerpt}</p>
-                        )}
-                        <p className="text-[10px] text-brand-muted/80 mt-0.5">
-                          {formatRelativeTime(n.createdAt, i18n.language)}
-                        </p>
-                      </div>
-                      {!n.isRead && (
-                        <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-brand-accent" />
-                      )}
-                    </button>
+                    <NotificationItem notification={n} onOpen={handleOpen} />
                   </li>
                 ))}
               </ul>
+            )}
+
+            {(notifications.length > BELL_PREVIEW || hasMore) && (
+              <button
+                type="button"
+                onClick={showAll}
+                className="shrink-0 w-full px-4 py-2.5 border-t border-brand-muted/15 text-xs font-bold text-brand-accent hover:bg-brand-muted/10 transition-colors"
+              >
+                {t('notifications.showAll', 'Show all notifications')}
+              </button>
             )}
           </motion.div>
         )}

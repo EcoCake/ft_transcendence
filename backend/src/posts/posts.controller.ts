@@ -35,6 +35,14 @@ export class PostsController {
     return this.postsService.findAll();
   }
 
+  //GET /api/posts/by-id/:id, one post with its counts (the post page, notifications link there).
+  //not plain ':id': this module registers before LikesModule so ':id' would swallow GET /posts/liked,
+  //and express 5 cant restrict a param to uuids in the path anymore
+  @Get('by-id/:id')
+  async findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.postsService.findOne(id);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Delete(':id')
   async remove(

@@ -7,6 +7,8 @@ import { UsersService } from '../users/users.service';
 import type { PublicAuthor } from '../posts/posts.service';
 import { User } from '../users/user.entity';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/notification.entity';
 
 export type CommentResponse = { //same thing as in posts, w 2 funcs at bottom. else was leaking sensitive data
 	id: string;
@@ -25,6 +27,7 @@ export class CommentsService {
 		private postsRepository: Repository<Post>,
 		private usersService: UsersService,
 		private realtime: RealtimeGateway,
+		private notifications: NotificationsService,
 	) {}
 
 	private readonly logger = new Logger(CommentsService.name);
@@ -62,6 +65,7 @@ export class CommentsService {
 		const response = this.toResponse(saved);
 		//not awaited: the comment is saved, a failed announcement only gets logged
 		this.announceCreated(postId, response).catch((err) => this.logger.error(err));
+		this.notifications.notify(post.author.id, authorId, NotificationType.COMMENT, postId); //post.author is eager, never throws
 		return response;
 	}
 
@@ -85,9 +89,23 @@ export class CommentsService {
 		}
 
 		const postId = comment.post.id;
+		const commenterId = comment.author.id;
+		const postAuthorId = comment.post.author.id; //post.author is eager so it came along with relations.post
 		await this.commentsRepository.remove(comment);
 		//commentId from the param, typeorm's remove() clears the id on the entity
 		this.announceDeleted(postId, commentId).catch((err) => this.logger.error(err));
+		this.retractCommentNotification(postAuthorId, commenterId, postId).catch((err) => this.logger.error(err));
+	}
+
+	//the notification is per person per post, not per comment: only take it back once they have
+	//no comment left on that post. deleting 1 of their 3 comments shouldnt wipe "x commented"
+	private async retractCommentNotification(postAuthorId: string, commenterId: string, postId: string): Promise<void> {
+		const stillHasComments = await this.commentsRepository.exists({
+			where: { post: { id: postId }, author: { id: commenterId } },
+		});
+		if (!stillHasComments) {
+			this.notifications.retract(postAuthorId, commenterId, NotificationType.COMMENT, postId);
+		}
 	}
 
 	//one grouped query for the whole feed, same as likes/reblogs. posts with no comments arent in the map

@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { IsNull, LessThan, Repository } from 'typeorm';
 import { Notification, NotificationType } from './notification.entity';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
@@ -18,7 +18,8 @@ export interface PublicNotification {
   createdAt: Date;
 }
 
-const LIST_LIMIT = 30; //the dropdown only shows the newest ones, older ones stay in the db
+export const DEFAULT_PAGE_SIZE = 20; //one page of the /notifications page, the bell only shows the first 5 of it
+export const MAX_PAGE_SIZE = 50;
 const EXCERPT_LENGTH = 60;
 
 @Injectable()
@@ -49,7 +50,7 @@ export class NotificationsService {
     };
   }
 
-  //called by likes/reblogs/follows AFTER their own save worked. never throws: a broken notification
+  //called by likes/reblogs/follows/comments AFTER their own save worked. never throws: a broken notification
   //shouldnt turn a successful like into an error, so callers dont have to catch anything
   notify(
     recipientId: string,
@@ -82,6 +83,22 @@ export class NotificationsService {
     postId?: string,
   ): Promise<void> {
     if (recipientId === actorId) return; //liking/reblogging your own post isnt news to you
+
+    //likes/reblogs/follows can only happen once per person, comments can happen 10 times in a row.
+    //one unread "x commented on your post" is enough, dont stack a new one for every reply.
+    //once its read a new comment is news again and gets its own
+    if (type === NotificationType.COMMENT) {
+      const alreadyUnread = await this.notificationsRepository.exists({
+        where: {
+          recipient: { id: recipientId },
+          actor: { id: actorId },
+          type,
+          post: postId ? { id: postId } : IsNull(),
+          isRead: false,
+        },
+      });
+      if (alreadyUnread) return;
+    }
 
     const saved = await this.notificationsRepository.save(
       this.notificationsRepository.create({
@@ -132,22 +149,39 @@ export class NotificationsService {
     });
   }
 
+  //newest first, one page at a time. before = createdAt of the oldest one the frontend already has
+  //(cursor instead of page numbers: new notifications coming in on top dont shift the pages)
+  //hasMore: we ask for 1 extra row, if it exists theres an older page to load
   async findForUser(
     userId: string,
-  ): Promise<{ items: PublicNotification[]; unreadCount: number }> {
+    before?: Date,
+    limit = DEFAULT_PAGE_SIZE,
+  ): Promise<{
+    items: PublicNotification[];
+    unreadCount: number;
+    hasMore: boolean;
+  }> {
     const [rows, unreadCount] = await Promise.all([
       this.notificationsRepository.find({
-        where: { recipient: { id: userId } },
+        where: {
+          recipient: { id: userId },
+          ...(before && { createdAt: LessThan(before) }),
+        },
         relations: { post: true },
         order: { createdAt: 'DESC' },
-        take: LIST_LIMIT,
+        take: limit + 1,
       }),
-      //counted in the db, not from items: could be more than LIST_LIMIT unread
+      //counted in the db, not from items: could be more unread than fit on one page
       this.notificationsRepository.count({
         where: { recipient: { id: userId }, isRead: false },
       }),
     ]);
-    return { items: rows.map((n) => this.toPublic(n)), unreadCount };
+    const hasMore = rows.length > limit;
+    return {
+      items: rows.slice(0, limit).map((n) => this.toPublic(n)),
+      unreadCount,
+      hasMore,
+    };
   }
 
   //recipient in the where so you cant mark someone elses notification by guessing its id

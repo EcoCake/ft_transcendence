@@ -13,6 +13,7 @@ export enum NotificationType {
   LIKE = 'like',
   REBLOG = 'reblog',
   FOLLOW = 'follow',
+  COMMENT = 'comment',
 }
 
 @Entity()
@@ -32,7 +33,7 @@ export class Notification {
   @Column({ type: 'enum', enum: NotificationType })
   type: NotificationType;
 
-  //the liked/reblogged post, null for follows. post deleted -> its notifications go too
+  //the liked/reblogged/commented post, null for follows. post deleted -> its notifications go too
   @ManyToOne(() => Post, { nullable: true, onDelete: 'CASCADE' })
   post: Post | null;
 

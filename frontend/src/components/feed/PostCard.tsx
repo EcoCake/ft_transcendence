@@ -21,6 +21,7 @@ interface PostCardProps {
   onDeleteComment: (postId: string, commentId: string) => void;
   onReblogPost?: (postId: string) => void;
   onTagClick?: (tag: string) => void;
+  defaultShowComments?: boolean; //post page opens with the comments already showing
 }
 
 export const PostCard: React.FC<PostCardProps> = ({
@@ -33,9 +34,10 @@ export const PostCard: React.FC<PostCardProps> = ({
   onDeleteComment,
   onReblogPost,
   onTagClick,
+  defaultShowComments = false,
 }) => {
   const { t, i18n } = useTranslation();
-  const [showComments, setShowComments] = useState(false);
+  const [showComments, setShowComments] = useState(defaultShowComments);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const deleteRef = useRef<HTMLDivElement>(null);
   const isOwner = currentUser.id === post.author.id;
@@ -94,9 +96,13 @@ export const PostCard: React.FC<PostCardProps> = ({
                   @{post.author.username}
                 </span>
               </Link>
-              <span className="text-xs text-brand-muted/70 block">
+              {/* the time is the posts own link (/post/:id), same spot most sites put the permalink */}
+              <Link
+                to={`/post/${post.id}`}
+                className="text-xs text-brand-muted/70 block hover:underline hover:text-brand-muted"
+              >
                 {formatRelativeTime(post.createdAt, i18n.language)}
-              </span>
+              </Link>
             </div>
           </div>
 

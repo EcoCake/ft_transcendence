@@ -2,6 +2,7 @@ import type { Socket } from 'socket.io-client';
 import type { ApiPost, Comment } from './post';
 import type { AppNotification } from './notification';
 import type { ChatMessage, ConversationSummary } from './chat';
+import type { FollowUser } from './follow';
 
 //every event the backend pushes to us (backend/src/realtime/realtime.gateway.ts)
 //typing them means socket.on('presence:update', (data) => ...) knows what data looks like
@@ -16,6 +17,7 @@ export interface ServerToClientEvents {
   'post:deleted': (data: { postId: string }) => void; //a post got deleted remove it everywhere
   'comment:created': (data: { postId: string; comment: Comment; commentsCount: number }) => void; //someone commented, the comment + new total
   'comment:deleted': (data: { postId: string; commentId: string; commentsCount: number }) => void; //a comment got deleted, new total
+  'follow:changed': (data: { follower: FollowUser; followed: FollowUser; isFollowing: boolean }) => void; //someone followed/unfollowed someone, both users so any open profile can update its lists
   //the 3 notification events below only go to YOUR tabs (room user:<id>)
   'notification:new': (notification: AppNotification) => void; //someone liked/reblogged your post or followed you
   'notification:deleted': (data: { ids: string[]; unreadRemoved: number }) => void; //they took it back (unlike/unreblog/unfollow)
