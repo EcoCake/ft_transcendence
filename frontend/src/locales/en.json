@@ -63,8 +63,7 @@
     "attachImage": "Attach image",
     "previewAlt": "Attachment preview",
     "removeImage": "Remove image",
-    "removeTag": "Click to remove tag",
-    "uploadUnsupported": "Image uploads are not supported yet"
+    "removeTag": "Click to remove tag"
   },
   "feed": {
     "noPosts": "No posts found.",
