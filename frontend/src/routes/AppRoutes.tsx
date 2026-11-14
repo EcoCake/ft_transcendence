@@ -9,6 +9,7 @@ import { ProfilePage } from '../pages/ProfilePage';
 import { SettingsPage } from '../pages/SettingsPage';
 import { PostPage } from '../pages/PostPage';
 import { NotificationsPage } from '../pages/NotificationsPage';
+import { AdminPage } from '../pages/AdminPage';
 import { PrivacyPolicy } from '../pages/PrivacyPolicy';
 import { TermsOfService } from '../pages/TermsOfService';
 
@@ -30,6 +31,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/post/:postId" element={<PostPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/admin" element={<AdminPage />} />
         </Route>
       </Route>
 

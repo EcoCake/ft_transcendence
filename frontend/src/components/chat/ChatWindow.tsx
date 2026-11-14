@@ -30,12 +30,23 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ conversation, isShown })
     closeChat,
     acceptRequest,
     declineRequest,
+    setBlocked,
   } = useChat();
   const { isUserOnline } = usePresence();
   const [requestError, setRequestError] = useState<string | null>(null);
   const [isAnswering, setIsAnswering] = useState(false);
 
-  const { id, otherUser, isRequest, isPending, unreadCount } = conversation;
+  const { id, otherUser, isRequest, isPending, unreadCount, blockedByMe, blockedMe } = conversation;
+  const [blockError, setBlockError] = useState<string | null>(null);
+
+  const toggleBlock = async () => {
+    setBlockError(null);
+    try {
+      await setBlocked(otherUser.id, !blockedByMe);
+    } catch (err) {
+      setBlockError(err instanceof Error ? err.message : t('chat.requestError', 'Something went wrong'));
+    }
+  };
   const thread = threads[id];
   const isOnline = isUserOnline(otherUser.id);
 
@@ -85,7 +96,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ conversation, isShown })
           </span>
         </button>
         <div className="shrink-0 flex items-center">
-          <ChatMenu username={otherUser.username} />
+          <ChatMenu username={otherUser.username} isBlocked={blockedByMe} onToggleBlock={() => void toggleBlock()} />
           <button
             type="button"
             onClick={() => toggleMinimized(id)}
@@ -105,8 +116,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ conversation, isShown })
         </div>
       </header>
 
-      {/* someone you dont follow mutually wrote to you */}
-      {isRequest && (
+      {/* someone you dont follow mutually wrote to you. hidden once you blocked them, nothing to accept then */}
+      {isRequest && !blockedByMe && (
         <div className="shrink-0 px-3 py-2.5 bg-brand-accent/10 border-b border-brand-muted/15 space-y-2">
           <p className="text-[11px] text-brand-text break-words">
             {t('chat.requestBanner', "{{name}} wants to send you a message. They won't know you've seen it until you accept.", {
@@ -155,7 +166,34 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ conversation, isShown })
         onLoadOlder={() => void loadOlder(id)}
       />
 
-      <ChatComposer onSend={(content) => sendMessage(id, content)} autoFocus />
+      {/* blocked either way: no input. I blocked them -> unblock right here, they blocked me -> a neutral note
+          (same wording messenger uses, doesnt spell out that you got blocked) */}
+      {blockedByMe ? (
+        <div className="shrink-0 px-3 py-2.5 border-t border-brand-muted/15 space-y-1.5 text-center">
+          <p className="text-[11px] text-brand-muted break-words">
+            {t('chat.youBlocked', 'You blocked {{name}}. They can’t message you.', { name: otherUser.name })}
+          </p>
+          {blockError && <p className="text-[11px] text-danger break-words">{blockError}</p>}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => void toggleBlock()}
+            className="shrink-0 whitespace-nowrap !py-1"
+          >
+            {t('chat.unblock', 'Unblock')}
+          </Button>
+        </div>
+      ) : blockedMe ? (
+        <p className="shrink-0 px-3 py-3 border-t border-brand-muted/15 text-[11px] text-brand-muted text-center break-words">
+          {t('chat.cantReply', "You can't reply to this conversation.")}
+        </p>
+      ) : (
+        <>
+          {blockError && <p className="shrink-0 px-3 pt-1 text-[11px] text-danger break-words">{blockError}</p>}
+          <ChatComposer onSend={(content) => sendMessage(id, content)} autoFocus />
+        </>
+      )}
     </section>
   );
 };

@@ -7,11 +7,12 @@ import { DotsIcon } from '../ui/Icons';
 
 interface ChatMenuProps {
   username: string;
+  isBlocked: boolean; //I blocked them
+  onToggleBlock: () => void;
 }
 
 //the 3 dots in a chat window header
-//block and report need the backend from the next step (Block table + reports), shown disabled until then
-export const ChatMenu: React.FC<ChatMenuProps> = ({ username }) => {
+export const ChatMenu: React.FC<ChatMenuProps> = ({ username, isBlocked, onToggleBlock }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
@@ -21,11 +22,6 @@ export const ChatMenu: React.FC<ChatMenuProps> = ({ username }) => {
   useDismiss(wrapperRef, isOpen, close);
 
   const itemClass = 'w-full text-left px-3 py-2 text-xs font-medium transition-colors';
-  const soon = (
-    <span className="ml-auto shrink-0 text-[9px] font-bold uppercase tracking-wide text-brand-muted/70">
-      {t('chat.soon', 'soon')}
-    </span>
-  );
 
   return (
     <div className="relative" ref={wrapperRef}>
@@ -60,13 +56,15 @@ export const ChatMenu: React.FC<ChatMenuProps> = ({ username }) => {
             >
               {t('chat.viewProfile', 'View profile')}
             </button>
-            <button type="button" disabled className={`${itemClass} flex items-center gap-2 text-danger/50 cursor-not-allowed`}>
-              {t('chat.block', 'Block')}
-              {soon}
-            </button>
-            <button type="button" disabled className={`${itemClass} flex items-center gap-2 text-danger/50 cursor-not-allowed`}>
-              {t('chat.report', 'Report')}
-              {soon}
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                onToggleBlock();
+              }}
+              className={`${itemClass} text-danger hover:bg-brand-muted/15`}
+            >
+              {isBlocked ? t('chat.unblock', 'Unblock') : t('chat.block', 'Block')}
             </button>
           </motion.div>
         )}

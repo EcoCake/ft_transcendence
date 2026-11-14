@@ -135,6 +135,22 @@ export const Navbar: React.FC<NavbarProps> = ({
             {t('nav.settings', 'Settings')}
           </NavLink>
 
+          {/* admin dashboard link, only admins (the page and the api check again) */}
+          {user?.role === 'admin' && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) =>
+                `px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                  isActive
+                    ? 'bg-brand-accent/15 text-brand-accent'
+                    : 'text-brand-muted hover:text-brand-text'
+                }`
+              }
+            >
+              {t('nav.admin', 'Admin')}
+            </NavLink>
+          )}
+
           <MessagesButton />
           <NotificationBell />
         </nav>

@@ -54,6 +54,8 @@ export const useChatState = () => {
   const [threads, setThreads] = useState<Record<string, ChatThread>>({});
   //a code not a text: this hook has no i18n, ChatDock translates it
   const [chatError, setChatError] = useState<'openFailed' | null>(null);
+  //everyone I blocked, the profile and chat menus show "Unblock" for them
+  const [blockedIds, setBlockedIds] = useState<Set<string>>(() => new Set());
 
   const removeConversation = useCallback((conversationId: string) => {
     setConversations((prev) => prev.filter((c) => c.id !== conversationId));
@@ -88,6 +90,9 @@ export const useChatState = () => {
     let cancelled = false;
     fetchAllConversations()
       .then((loaded) => !cancelled && mergeFetched(loaded))
+      .catch(() => {});
+    api.get<string[]>('/blocks')
+      .then((ids) => !cancelled && setBlockedIds(new Set(ids)))
       .catch(() => {});
     return () => {
       cancelled = true;
@@ -139,6 +144,30 @@ export const useChatState = () => {
     const handleDeleted = ({ conversationId }: { conversationId: string }) =>
       removeConversation(conversationId);
 
+    //someone blocked/unblocked, we are one of the two. flip the flag on our conversation with the other
+    //person so an open window locks or unlocks its input right away
+    const handleBlock = ({ blockerId, blockedId, isBlocked }: { blockerId: string; blockedId: string; isBlocked: boolean }) => {
+      const iBlocked = blockerId === myId;
+      const otherId = iBlocked ? blockedId : blockerId;
+      if (iBlocked) {
+        setBlockedIds((prev) => {
+          const next = new Set(prev);
+          if (isBlocked) next.add(otherId);
+          else next.delete(otherId);
+          return next;
+        });
+      }
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.otherUser.id !== otherId
+            ? c
+            : iBlocked
+              ? { ...c, blockedByMe: isBlocked }
+              : { ...c, blockedMe: isBlocked }
+        )
+      );
+    };
+
     //missed events while disconnected: reload the list and drop cached history so open windows refetch it
     const handleReconnect = () => {
       void refresh();
@@ -149,12 +178,14 @@ export const useChatState = () => {
     socket.on('conversation:read', handleRead);
     socket.on('conversation:updated', handleUpdated);
     socket.on('conversation:deleted', handleDeleted);
+    socket.on('block:changed', handleBlock);
     socket.io.on('reconnect', handleReconnect);
     return () => {
       socket.off('message:new', handleMessage);
       socket.off('conversation:read', handleRead);
       socket.off('conversation:updated', handleUpdated);
       socket.off('conversation:deleted', handleDeleted);
+      socket.off('block:changed', handleBlock);
       socket.io.off('reconnect', handleReconnect);
     };
   }, [socket, myId, refresh, removeConversation]);
@@ -306,6 +337,24 @@ export const useChatState = () => {
     [removeConversation]
   );
 
+  //rejects on failure so the menu can show it. state flips here AND from the socket echo, both are idempotent
+  const setBlocked = useCallback(
+    async (userId: string, block: boolean) => {
+      if (block) await api.post(`/blocks/${userId}`);
+      else await api.delete(`/blocks/${userId}`);
+      setBlockedIds((prev) => {
+        const next = new Set(prev);
+        if (block) next.add(userId);
+        else next.delete(userId);
+        return next;
+      });
+      setConversations((prev) =>
+        prev.map((c) => (c.otherUser.id === userId ? { ...c, blockedByMe: block } : c))
+      );
+    },
+    []
+  );
+
   //empty conversations (opened but nothing sent yet) stay out of the lists
   const inbox = useMemo(
     () => conversations.filter((c) => !c.isRequest && c.lastMessage),
@@ -338,6 +387,8 @@ export const useChatState = () => {
     markRead,
     acceptRequest,
     declineRequest,
+    blockedIds,
+    setBlocked,
   };
 };
 

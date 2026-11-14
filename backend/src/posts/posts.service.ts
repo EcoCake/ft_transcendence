@@ -8,7 +8,7 @@ import { Repository } from 'typeorm';
 import { Post, PostType } from './post.entity';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UsersService } from '../users/users.service';
-import { User } from '../users/user.entity';
+import { User, UserRole } from '../users/user.entity';
 import { LikesService } from '../likes/likes.service';
 import { ReblogsService } from '../reblogs/reblogs.service';
 import { CommentsService } from '../comments/comments.service';
@@ -26,6 +26,7 @@ export interface PublicAuthor {
   username: string;
   avatar?: string;
   isOnline: boolean;
+  role: UserRole; //public on purpose: the frontend shows a shield (mod) / sword (admin) next to the name
 }
 export type PostResponse = Omit<Post, 'author'> & {
   author: PublicAuthor;
@@ -53,6 +54,7 @@ export class PostsService {
       username: user.username,
       avatar: user.avatarUrl ?? undefined,
       isOnline: user.isOnline,
+      role: user.role,
     };
   }
 
@@ -103,6 +105,31 @@ export class PostsService {
     const posts = await this.postsRepository.find({
       order: { createdAt: 'DESC' },
     });
+    return this.withCounts(posts);
+  }
+
+  //tag search, newest first. a post matches when every searched tag is part of one of its tags
+  //(substring, so "cat" finds #cats too, same as the old client side filter did). tags are one comma
+  //separated column (simple-array) so they get split in sql, the leading # stripped and lowercased
+  async searchByTags(tags: string[], limit = 100): Promise<PostResponse[]> {
+    const qb = this.postsRepository
+      .createQueryBuilder('p')
+      .leftJoinAndSelect('p.author', 'author') //eager doesnt apply to query builders
+      .orderBy('p.createdAt', 'DESC')
+      .take(limit);
+    tags.forEach((tag, i) => {
+      //% and _ are LIKE wildcards, escape them so they match literally
+      const escaped = tag.replace(/[\\%_]/g, (c) => `\\${c}`);
+      qb.andWhere(
+        `EXISTS (SELECT 1 FROM unnest(string_to_array(p.tags, ',')) AS t WHERE lower(ltrim(t, '#')) LIKE :tag${i})`,
+        { [`tag${i}`]: `%${escaped}%` },
+      );
+    });
+    return this.withCounts(await qb.getMany());
+  }
+
+  //likes/reblogs/comments counts for a list of posts, one grouped query each
+  private async withCounts(posts: Post[]): Promise<PostResponse[]> {
     const postIds = posts.map((post) => post.id);
     //the count queries are independent so run them at the same time
     const [likeCounts, reblogCounts, commentCounts] = await Promise.all([

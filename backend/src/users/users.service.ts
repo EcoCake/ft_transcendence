@@ -18,6 +18,11 @@ export class UsersService {
     return this.usersRepository.findOne({ where: { id } });
   }
 
+  //cheap check for JwtAuthGuard on every request, no need to load the whole row
+  async exists(id: string): Promise<boolean> {
+    return this.usersRepository.exists({ where: { id } });
+  }
+
   async findByUser(username: string): Promise<User | null> {
     return this.usersRepository.findOne({ where: { username } });
   }

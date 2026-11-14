@@ -1,11 +1,16 @@
-import React from 'react';
-import { useParams, useOutletContext } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useParams, useOutletContext, useNavigate } from 'react-router-dom';
 import { UserProfile } from '../components/profile/UserProfile';
+import { ProfileMenu } from '../components/profile/ProfileMenu';
+import { EditUserModal } from '../components/profile/EditUserModal';
 import { useAuth } from '../hooks/useAuth';
 import { useProfile } from '../hooks/useProfile';
 import type { useFeed } from '../hooks/useFeed';
 import type { PostAuthor } from '../types/post';
 import { usePublicProfile } from '../hooks/usePublicProfile';
+import { useModeration } from '../hooks/useModeration';
+import type { UserRole } from '../types/user';
 import { useChat } from '../hooks/useChat';
 import { api } from '../lib/api';
 
@@ -17,14 +22,75 @@ interface ProfileContentProps {
   isOwnProfile: boolean;
   profileBio: string;
   profileBanner?: string;
+  onRoleChanged: (userId: string, role: UserRole) => void;
+  onProfileChanged: (userId: string, name: string, bio: string | null) => void;
 }
 
 //keyed by username in ProfilePage so switching profiles remounts this and
 //useProfile starts clean instead of briefly showing the previous persons data
-const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOwnProfile, profileBio, profileBanner }) => {
+const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOwnProfile, profileBio, profileBanner, onRoleChanged, onProfileChanged }) => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
   const { user, updateProfile, refreshUser } = useAuth();
+  const moderation = useModeration(profileUser.id);
+
+  const { openChatWithUser, blockedIds, setBlocked } = useChat();
+  const isBlocked = blockedIds.has(profileUser.id);
+  const [blockError, setBlockError] = useState<string | null>(null);
+  const [isBlocking, setIsBlocking] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+
+  //admin edit, the modal shows the error itself so this just rethrows. badge/name update right away
+  //(the socket echo does the same for everyone else)
+  const handleSaveProfile = async (displayName: string, bio: string) => {
+    await moderation.updateProfile(displayName, bio);
+    onProfileChanged(profileUser.id, displayName || profileUser.name, bio || null);
+    feed.notify(t('admin.profileSaved', "Saved @{{username}}'s profile", { username: profileUser.username }));
+  };
+
+  const handleToggleBlock = async () => {
+    setIsBlocking(true);
+    setBlockError(null);
+    try {
+      await setBlocked(profileUser.id, !isBlocked);
+      feed.notify(
+        isBlocked
+          ? t('chat.unblockedToast', 'You unblocked @{{username}}', { username: profileUser.username })
+          : t('chat.blockedToast', 'You blocked @{{username}}', { username: profileUser.username })
+      );
+    } catch (err) {
+      setBlockError(err instanceof Error ? err.message : t('common.genericError', 'Something went wrong'));
+    } finally {
+      setIsBlocking(false);
+    }
+  };
+
+  //failures show under the name (menuError), only success gets the toast
+  const handleChangeRole = async (role: UserRole) => {
+    try {
+      await moderation.changeRole(role);
+      onRoleChanged(profileUser.id, role); //dont wait for the socket echo to update the badge
+      const messages: Record<UserRole, string> = {
+        admin: t('roles.nowAdmin', '@{{username}} is now an admin', { username: profileUser.username }),
+        mod: t('roles.nowMod', '@{{username}} is now a moderator', { username: profileUser.username }),
+        user: t('roles.nowUser', '@{{username}} is a regular user again', { username: profileUser.username }),
+      };
+      feed.notify(messages[role]);
+    } catch {
+      //shown under the name
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    try {
+      await moderation.deleteUser();
+      feed.notify(t('roles.userDeleted', '@{{username}} was deleted', { username: profileUser.username }));
+      navigate('/feed', { replace: true });
+    } catch {
+      //shown under the name
+    }
+  };
   const profile = useProfile(profileUser.id);
-  const { openChatWithUser } = useChat();
 
   //sends the picked image to the backend, then reloads our user so the new picture shows everywhere
   const uploadImage = async (kind: 'avatar' | 'banner', file: File) => {
@@ -42,33 +108,60 @@ const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOw
     : feed.posts.filter((p) => profile.rebloggedPostIds.has(p.id));
 
   return (
-    <UserProfile
-      currentUser={feed.currentUser}
-      profileUser={profileUser}
-      isOwnProfile={isOwnProfile}
-      bio={isOwnProfile ? user?.bio ?? '' : profileBio}
-      onSaveBio={(bio) => updateProfile({ bio })}
-      onUploadAvatar={(file) => uploadImage('avatar', file)}
-      onUploadBanner={(file) => uploadImage('banner', file)}
-      banner={isOwnProfile ? user?.bannerUrl ?? undefined : profileBanner}
-      userPosts={userPosts}
-      rebloggedPosts={rebloggedPosts}
-      followersCount={profile.followers.length}
-      followingCount={profile.following.length}
-      isFollowing={profile.isFollowing}
-      canFollow={Boolean(profileUser.id)}
-      isTogglingFollow={profile.isTogglingFollow}
-      followError={profile.error}
-      onToggleFollow={profile.toggleFollow}
-      onMessage={() => void openChatWithUser(profileUser.id)}
-      onDeletePost={feed.deletePost}
-      onToggleLike={feed.toggleLike}
-      onReblogPost={feed.reblogPost}
-      onLoadComments={feed.loadComments}
-      onAddComment={feed.addComment}
-      onDeleteComment={feed.deleteComment}
-      onTagClick={feed.handleTagClick}
-    />
+    <>
+      {isEditing && (
+        <EditUserModal
+          username={profileUser.username}
+          initialName={profileUser.name === profileUser.username ? '' : profileUser.name}
+          initialBio={profileBio}
+          onClose={() => setIsEditing(false)}
+          onSave={handleSaveProfile}
+        />
+      )}
+      <UserProfile
+        currentUser={feed.currentUser}
+        profileUser={profileUser}
+        isOwnProfile={isOwnProfile}
+        bio={isOwnProfile ? user?.bio ?? '' : profileBio}
+        onSaveBio={(bio) => updateProfile({ bio })}
+        onUploadAvatar={(file) => uploadImage('avatar', file)}
+        onUploadBanner={(file) => uploadImage('banner', file)}
+        banner={isOwnProfile ? user?.bannerUrl ?? undefined : profileBanner}
+        userPosts={userPosts}
+        rebloggedPosts={rebloggedPosts}
+        followers={profile.followers}
+        following={profile.following}
+        isFollowing={profile.isFollowing}
+        canFollow={Boolean(profileUser.id)}
+        isTogglingFollow={profile.isTogglingFollow}
+        followError={profile.error}
+        onToggleFollow={profile.toggleFollow}
+        onMessage={() => void openChatWithUser(profileUser.id)}
+        onDeletePost={feed.deletePost}
+        onToggleLike={feed.toggleLike}
+        onReblogPost={feed.reblogPost}
+        onLoadComments={feed.loadComments}
+        onAddComment={feed.addComment}
+        onDeleteComment={feed.deleteComment}
+        onTagClick={feed.handleTagClick}
+        menuError={moderation.error ?? blockError}
+        profileMenu={
+          !isOwnProfile && profileUser.id ? (
+            <ProfileMenu
+              actorRole={feed.currentUser.role}
+              targetRole={profileUser.role}
+              targetUsername={profileUser.username}
+              isBlocked={isBlocked}
+              isPending={moderation.isPending || isBlocking}
+              onToggleBlock={() => void handleToggleBlock()}
+              onEditProfile={() => setIsEditing(true)}
+              onChangeRole={(role) => void handleChangeRole(role)}
+              onDeleteUser={() => void handleDeleteUser()}
+            />
+          ) : undefined
+        }
+      />
+    </>
   );
 };
 
@@ -84,7 +177,7 @@ export const ProfilePage: React.FC = () => {
 
   //other peoples header info comes from GET /users/:username. until it answers (or if it
   //fails) fall back to the author block on one of their posts, same as before
-  const publicProfile = usePublicProfile(isOwnProfile ? null : username ?? null);
+  const { profile: publicProfile, applyRole, applyProfile } = usePublicProfile(isOwnProfile ? null : username ?? null);
 
   const profileUser: PostAuthor = isOwnProfile
     ? currentUser
@@ -106,6 +199,8 @@ export const ProfilePage: React.FC = () => {
         //and other peoples bios stayed empty. bio is null in the db when unset -> ''
         profileBio={publicProfile?.bio ?? ''}
         profileBanner={publicProfile?.banner}
+        onRoleChanged={applyRole}
+        onProfileChanged={applyProfile}
       />
     </div>
   );

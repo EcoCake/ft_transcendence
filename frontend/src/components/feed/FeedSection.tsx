@@ -54,11 +54,17 @@ const MasonryTile: React.FC<{ className: string; children: React.ReactNode }> = 
   );
 };
 
-//varies tile width to create the bento mosaic, image-heavy and long-form
-//posts get more room, quotes/links stay compact
+//narrowest a post may get: what the comment row (avatar, "Write a comment..." and Reply) needs to fit on one
+//line, measured at ~318px in english. the grid fits as many columns as it can at this width instead of a
+//fixed 2/3/4, so cards never get squeezed. min(..., 100%) so one column on a small phone doesnt overflow
+const TILE_MIN_WIDTH = '21rem';
+
+//varies tile width to create the bento mosaic, image-heavy and long-form posts get more room, quotes/links
+//stay compact. only from md: below that maybe only 1 column fits, and spanning 2 there would make the grid
+//invent a second column off screen
 const getBentoSpan = (post: Post): string => {
-  if (post.type === 'photo' && post.imageUrl) return 'col-span-2';
-  if ((!post.type || post.type === 'text') && post.content.length > 180) return 'col-span-2';
+  if (post.type === 'photo' && post.imageUrl) return 'md:col-span-2';
+  if ((!post.type || post.type === 'text') && post.content.length > 180) return 'md:col-span-2';
   return 'col-span-1';
 };
 
@@ -116,9 +122,14 @@ export const FeedSection: React.FC = () => {
             : t('feed.empty', 'No posts yet! Be the first to post something.')}
         </Card>
       ) : (
+        //dense packing fills gaps with LATER posts, so a newer wide post could end up below older small ones.
+        //fine for browsing, but search results should read newest first, so no dense while searching
         <div
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 grid-flow-row-dense gap-4"
-          style={{ gridAutoRows: `${MASONRY_ROW_PX}px` }}
+          className={`grid gap-4 ${searchQuery.trim() ? '' : 'grid-flow-row-dense'}`}
+          style={{
+            gridAutoRows: `${MASONRY_ROW_PX}px`,
+            gridTemplateColumns: `repeat(auto-fill, minmax(min(${TILE_MIN_WIDTH}, 100%), 1fr))`,
+          }}
         >
           {posts.map((post) => (
             <MasonryTile key={post.id} className={`${getBentoSpan(post)} min-w-0`}>

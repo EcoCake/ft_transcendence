@@ -1,5 +1,6 @@
 {
   "nav": {
+    "admin": "Admin",
     "feed": "Feed",
     "profile": "My Profile",
     "settings": "Settings",
@@ -67,6 +68,8 @@
     "uploadUnsupported": "Image uploads are not supported yet"
   },
   "feed": {
+    "deleteCommentConfirm": "Delete comment?",
+    "modDeleteCommentHint": "You're deleting @{{username}}'s comment",
     "noPosts": "No posts found.",
     "noComments": "No comments yet. Be the first to reply!",
     "writeComment": "Write a comment...",
@@ -84,7 +87,11 @@
     "people": "People",
     "noPeople": "No users found",
     "peopleError": "Could not search users",
-    "you": "You"
+    "you": "You",
+    "postCreated": "Post created",
+    "postDeleted": "Post deleted",
+    "modDeletePost": "Delete post (moderation)",
+    "modDeleteHint": "You're deleting @{{username}}'s post"
   },
   "settings": {
     "languageTitle": "LANGUAGE",
@@ -121,6 +128,12 @@
     "terms": "Terms of Service"
   },
   "profile": {
+    "connections": "Connections",
+    "followersTab": "Followers ({{count}})",
+    "followingTab": "Following ({{count}})",
+    "noFollowers": "No followers yet",
+    "noFollowing": "Not following anyone yet",
+    "moreActions": "More actions",
     "addBanner": "Hover to add banner",
     "addBio": "Click here to add a Bio.",
     "bannerAlt": "Profile banner",
@@ -165,6 +178,11 @@
     "retry": "Try again"
   },
   "chat": {
+    "unblock": "Unblock",
+    "youBlocked": "You blocked {{name}}. They can’t message you.",
+    "cantReply": "You can't reply to this conversation.",
+    "blockedToast": "You blocked @{{username}}",
+    "unblockedToast": "You unblocked @{{username}}",
     "title": "Messages",
     "tabInbox": "DMs",
     "tabRequests": "Requests",
@@ -193,5 +211,43 @@
     "sendError": "Could not send message",
     "tooFast": "You're sending messages too fast. Wait a few seconds.",
     "openError": "Couldn't open the chat, try again"
+  },
+  "roles": {
+    "user": "User",
+    "mod": "Moderator",
+    "admin": "Admin",
+    "modTools": "Moderator tools",
+    "adminTools": "Admin tools",
+    "makeMod": "Make moderator",
+    "makeAdmin": "Make admin",
+    "demoteToMod": "Demote to moderator",
+    "removeMod": "Remove moderator",
+    "removeAdmin": "Remove admin",
+    "deleteUser": "Delete user",
+    "deleteUserConfirm": "Delete @{{username}} and everything they posted?",
+    "nowAdmin": "@{{username}} is now an admin",
+    "nowMod": "@{{username}} is now a moderator",
+    "nowUser": "@{{username}} is a regular user again",
+    "userDeleted": "@{{username}} was deleted"
+  },
+  "admin": {
+    "title": "Admin",
+    "subtitle": "Manage accounts, roles and profiles",
+    "statUsers": "Users",
+    "statOnline": "Online",
+    "statMods": "Moderators",
+    "statAdmins": "Admins",
+    "search": "Search by name, @username or email",
+    "noUsers": "No users found",
+    "forbidden": "Only admins can see this page.",
+    "role": "Role",
+    "edit": "Edit",
+    "delete": "Delete",
+    "joined": "Joined {{when}}",
+    "has2fa": "2FA on",
+    "editProfile": "Edit profile",
+    "editTitle": "Edit @{{username}}",
+    "editHint": "An empty display name keeps the current one.",
+    "profileSaved": "Saved @{{username}}'s profile"
   }
 }

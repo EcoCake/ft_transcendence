@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Body,
+  Query,
   UseGuards,
   Req,
   UseInterceptors,
@@ -14,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { PostsService } from './posts.service';
 import { CreatePostDto } from './dto/create-post.dto';
+import { SearchPostsQuery } from './dto/search-posts.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { RequestWithUser } from '../auth/jwt-auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -33,6 +35,12 @@ export class PostsController {
   @Get() //GET /api/posts, whole feed for now, no pagination yet
   async findAll() {
     return this.postsService.findAll();
+  }
+
+  //GET /api/posts/search?tags=cats,dogs -> posts carrying all those tags, newest first
+  @Get('search')
+  async search(@Query() query: SearchPostsQuery) {
+    return this.postsService.searchByTags(query.tags);
   }
 
   //GET /api/posts/by-id/:id, one post with its counts (the post page, notifications link there).

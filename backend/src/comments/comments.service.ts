@@ -128,6 +128,7 @@ export class CommentsService {
 		username: user.username,
 		avatar: user.avatarUrl ?? undefined,
 		isOnline: user.isOnline,
+		role: user.role,
 		};
 	}
 

@@ -15,6 +15,7 @@ import type { PublicAuthor } from '../posts/posts.service';
 import { UsersService } from '../users/users.service';
 import { FollowsService } from '../follows/follows.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { BlocksService } from '../blocks/blocks.service';
 
 const PAGE_SIZE = 30; //messages per history page
 
@@ -36,6 +37,8 @@ export type ConversationSummary = {
   lastMessage: MessageResponse | null;
   unreadCount: number; //messages from the other person you havent read
   updatedAt: Date; //last message time, or creation time if still empty
+  blockedByMe: boolean; //I blocked them: window shows an unblock bar instead of the input
+  blockedMe: boolean; //they blocked me: input locked with a generic "cant reply" note
 };
 
 @Injectable()
@@ -48,6 +51,7 @@ export class ChatService {
     private usersService: UsersService,
     private followsService: FollowsService,
     private realtime: RealtimeGateway,
+    private blocksService: BlocksService,
   ) {}
 
   private readonly logger = new Logger(ChatService.name);
@@ -154,6 +158,15 @@ export class ChatService {
     content: string,
   ): Promise<MessageResponse> {
     const conversation = await this.loadForUser(conversationId, meId);
+    //either direction: you cant write to someone you blocked or who blocked you
+    if (
+      await this.blocksService.isBlockedEitherWay(
+        meId,
+        this.otherOf(conversation, meId).id,
+      )
+    ) {
+      throw new ForbiddenException('you cant message this user');
+    }
     const sender = await this.usersService.findById(meId);
     if (!sender) {
       throw new NotFoundException('user not found');
@@ -280,13 +293,12 @@ export class ChatService {
     if (conversations.length === 0) return [];
     const ids = conversations.map((c) => c.id);
 
-    const [mutuals, lastMessages, unread] = await Promise.all([
-      this.followsService.mutualsAmong(
-        meId,
-        conversations.map((c) => this.otherOf(c, meId).id),
-      ),
+    const otherIds = conversations.map((c) => this.otherOf(c, meId).id);
+    const [mutuals, lastMessages, unread, blocks] = await Promise.all([
+      this.followsService.mutualsAmong(meId, otherIds),
       this.lastMessagesOf(ids),
       this.unreadCountsOf(ids, meId),
+      this.blocksService.statesAmong(meId, otherIds),
     ]);
 
     //they follow each other now -> its a normal dm from here on, even if one unfollows later
@@ -305,6 +317,7 @@ export class ChatService {
 
     return conversations.map((c) => {
       const lastMessage = lastMessages.get(c.id);
+      const block = blocks.get(this.otherOf(c, meId).id);
       return {
         id: c.id,
         otherUser: this.toPublicAuthor(this.otherOf(c, meId)),
@@ -318,6 +331,8 @@ export class ChatService {
           : null,
         unreadCount: unread.get(c.id) ?? 0,
         updatedAt: c.lastMessageAt ?? c.createdAt,
+        blockedByMe: block?.blockedByMe ?? false,
+        blockedMe: block?.blockedMe ?? false,
       };
     });
   }
@@ -442,6 +457,7 @@ export class ChatService {
       username: user.username,
       avatar: user.avatarUrl ?? undefined,
       isOnline: user.isOnline,
+      role: user.role,
     };
   }
 

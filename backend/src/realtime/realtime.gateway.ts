@@ -84,6 +84,12 @@ export class RealtimeGateway
     if (!client.connected) return;
 
     const userId = payload.sub;
+    //deleted account with a cookie that hasnt expired yet: same as no token
+    if (!(await this.usersService.exists(userId).catch(() => false))) {
+      client.disconnect(true);
+      return;
+    }
+    if (!client.connected) return; //closed while we checked, same reason as above
     client.data.userId = userId;
 
     //the token is only checked here at the handshake so without this an open tab would keep its
@@ -134,5 +140,11 @@ export class RealtimeGateway
 
   emitToAll(event: string, data: unknown) {
     this.server.emit(event, data);
+  }
+
+  //kick every open tab of one user (account deleted). the frontend treats a server kick as
+  //"session expired" and goes to the login page
+  disconnectUser(userId: string) {
+    this.server.in(userRoom(userId)).disconnectSockets(true);
   }
 }

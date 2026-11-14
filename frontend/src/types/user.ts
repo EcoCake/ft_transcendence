@@ -38,6 +38,7 @@ export interface PublicProfile {
   avatar?: string;
   banner?: string;
   isOnline: boolean;
+  role: UserRole;
   createdAt: string;
 }
 //one row of GET /users?q= (navbar @users search)
@@ -47,4 +48,5 @@ export interface UserSearchResult {
   username: string;
   avatar?: string;
   isOnline: boolean;
+  role: UserRole;
 }

@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import type { Post, PostAuthor, PostType, PostCreateExtra, ApiPost, Comment } from '../types/post';
-import type { CurrentUser } from '../types/user';
+import type { CurrentUser, UserRole } from '../types/user';
 import { parseHashtags } from '../utils/hashtags';
 import { api, ApiError } from '../lib/api';
 import i18n from '../i18n';
@@ -9,6 +9,12 @@ import { usePresence } from './usePresence';
 import { useSocket } from './useSocket';
 
 export type SearchFilterType = 'tags' | 'users';
+
+//green "post created" style toasts. id so the same message twice in a row still restarts the toast
+export interface FeedNotice {
+  id: number;
+  message: string;
+}
 
 const parseSingleWordTags = parseHashtags;
 
@@ -19,6 +25,7 @@ const toPostAuthor = (user: CurrentUser): PostAuthor => ({
   username: user.username,
   avatar: user.avatarUrl ?? undefined,
   isOnline: true, //were the one looking at the page, so we are online
+  role: user.role,
 });
 
 //comments start null: only the count comes with the feed, the comments themselves
@@ -62,11 +69,26 @@ const appendComment = (post: Post, comment: Comment): Post => {
   };
 };
 
+//"#Cats" and "cats" are the same tag: some older posts were saved without the #
+const bareTag = (tag: string) => tag.replace(/^#+/, '').toLowerCase();
+
+//newest first, used to put fetched posts in the right spot and to order search results
+const byNewest = (a: Post, b: Post) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0);
+
+//add posts we dont have yet (search results, the post page) and keep the list newest first
+const mergePosts = (prev: Post[], incoming: Post[]): Post[] => {
+  const known = new Set(prev.map((p) => p.id));
+  const fresh = incoming.filter((p) => !known.has(p.id));
+  return fresh.length === 0 ? prev : [...prev, ...fresh].sort(byNewest);
+};
+
+const SEARCH_DEBOUNCE_MS = 250;
+
 const errorMessage = (err: unknown) =>
   err instanceof Error ? err.message : i18n.t('common.genericError', 'Something went wrong');
 
 export const useFeed = () => {
-  const { user } = useAuth();
+  const { user, refreshUser, expireSession } = useAuth();
   //MainLayout only renders behind RequireAuth so user is always set here
   const currentUser = useMemo(() => toPostAuthor(user as CurrentUser), [user]);
   const userId = user?.id;
@@ -76,6 +98,7 @@ export const useFeed = () => {
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<FeedNotice | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<SearchFilterType>('tags');
 
@@ -215,6 +238,91 @@ export const useFeed = () => {
     };
   }, [socket]);
 
+  //live roles: someone got modded/unmodded -> the shield/sword next to their name changes on every post
+  //and comment. if it was US, reload our own user so the staff buttons appear/disappear right away.
+  //deleted account -> their posts are gone (db cascade), and if it was us theres no session left
+  useEffect(() => {
+    if (!socket) return;
+    const withRole = <T extends { author: PostAuthor }>(item: T, userId: string, role: UserRole): T =>
+      item.author.id === userId ? { ...item, author: { ...item.author, role } } : item;
+    const handleRole = ({ userId: changedId, role }: { userId: string; role: UserRole }) => {
+      setPosts((prev) =>
+        prev.map((post) => ({
+          ...withRole(post, changedId, role),
+          comments: post.comments && post.comments.map((c) => withRole(c, changedId, role)),
+        }))
+      );
+      if (changedId === userId) void refreshUser().catch(() => undefined);
+    };
+    const handleUserDeleted = ({ userId: deletedId }: { userId: string }) => {
+      if (deletedId === userId) {
+        expireSession();
+        return;
+      }
+      setPosts((prev) =>
+        prev
+          .filter((post) => post.author.id !== deletedId)
+          .map((post) => {
+            if (!post.comments?.some((c) => c.author.id === deletedId)) return post;
+            const comments = post.comments.filter((c) => c.author.id !== deletedId);
+            return {
+              ...post,
+              comments,
+              commentsCount: Math.max(0, post.commentsCount - (post.comments.length - comments.length)),
+            };
+          })
+      );
+    };
+    //an admin renamed someone: swap the name on their posts and comments. if it was us, reload our own user
+    //(our posts use the live currentUser anyways, see postsWithLiveAuthor)
+    const handleProfile = ({ userId: changedId, name }: { userId: string; name: string }) => {
+      const withName = <T extends { author: PostAuthor }>(item: T): T =>
+        item.author.id === changedId ? { ...item, author: { ...item.author, name } } : item;
+      setPosts((prev) =>
+        prev.map((post) => ({ ...withName(post), comments: post.comments && post.comments.map(withName) }))
+      );
+      if (changedId === userId) void refreshUser().catch(() => undefined);
+    };
+    socket.on('user:role', handleRole);
+    socket.on('user:profile', handleProfile);
+    socket.on('user:deleted', handleUserDeleted);
+    return () => {
+      socket.off('user:role', handleRole);
+      socket.off('user:profile', handleProfile);
+      socket.off('user:deleted', handleUserDeleted);
+    };
+  }, [socket, userId, refreshUser, expireSession]);
+
+  //tag search asks the backend too (GET /posts/search), so it also finds posts this tab never loaded
+  //(once the feed is paginated, older ones wont be in the list). results get merged into the feed state
+  //so they get live likes/comments like everything else, the filter below then picks them out.
+  //debounced: typing "#cats" shouldnt fire 5 requests
+  const searchTagsKey = filterType === 'tags' ? parseSingleWordTags(searchQuery).map(bareTag).filter(Boolean).join(',') : '';
+  useEffect(() => {
+    if (!searchTagsKey) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      Promise.all([
+        api.get<ApiPost[]>(`/posts/search?tags=${encodeURIComponent(searchTagsKey)}`),
+        api.get<{ id: string }[]>(`/reblogs/user/${userId}`),
+        api.get<string[]>('/posts/liked'),
+      ])
+        .then(([found, myReblogs, myLikes]) => {
+          if (cancelled) return;
+          const rebloggedIds = new Set(myReblogs.map((p) => p.id));
+          const likedIds = new Set(myLikes);
+          setPosts((prev) => mergePosts(prev, found.map((p) => toPost(p, rebloggedIds, likedIds))));
+        })
+        .catch(() => {
+          //the client side filter still shows what we have loaded, no need for an error toast
+        });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchTagsKey, userId]);
+
   //catch up after a reconnect: while the socket was down (wifi drop, backend restart) we missed
   //every event and socket.io doesnt replay old ones so we ask the db again once we are back it has
   //everything we need: new/deleted posts, current counts, our current likes.
@@ -236,6 +344,9 @@ export const useFeed = () => {
 
   //stable ref so toasts auto dismiss timer doesnt restart on every rerender
   const clearError = useCallback(() => setError(null), []);
+  const clearNotice = useCallback(() => setNotice(null), []);
+  //for pages that use the feed state (profile mod tools etc) to show the same green toast
+  const notify = useCallback((message: string) => setNotice({ id: Date.now(), message }), []);
 
   //own posts were loaded with whatever name/avatar we had at fetch time, swap in
   //the live currentUser so a display name change in settings shows up right away
@@ -263,12 +374,12 @@ export const useFeed = () => {
       const authorName = (post.author?.name || '').toLowerCase();
 
       if (filterType === 'tags') {
-        const searchTags = parseSingleWordTags(rawQuery);
+        const searchTags = parseSingleWordTags(rawQuery).map(bareTag).filter(Boolean);
         if (searchTags.length === 0) return true;
 
-        //post must match all requested single word tags
+        //post must match all requested single word tags, same rule as the backend search
         return searchTags.every((searchTag) =>
-          postTags.some((pt) => pt.includes(searchTag.toLowerCase()))
+          postTags.some((pt) => bareTag(pt).includes(searchTag))
         );
       }
 
@@ -278,7 +389,7 @@ export const useFeed = () => {
       }
 
       return true;
-    });
+    }).sort(byNewest); //most recent first, whatever order they were merged in
   }, [postsWithLiveAuthor, searchQuery, filterType]);
 
   const handleTagClick = (tag: string) => {
@@ -325,6 +436,7 @@ export const useFeed = () => {
         quoteAttribution: extra?.quoteAttribution,
       });
       setPosts((prev) => prependPost(prev, created));
+      notify(i18n.t('feed.postCreated', 'Post created'));
     } catch (err) {
       setError(errorMessage(err));
       throw err;
@@ -337,6 +449,7 @@ export const useFeed = () => {
     try {
       await api.delete(`/posts/${postId}`);
       setPosts((prev) => prev.filter((p) => p.id !== postId));
+      notify(i18n.t('feed.postDeleted', 'Post deleted'));
       return true;
     } catch (err) {
       setError(errorMessage(err));
@@ -529,6 +642,9 @@ export const useFeed = () => {
     isLoading,
     error,
     clearError,
+    notice,
+    clearNotice,
+    notify,
     reloadPosts,
     searchQuery,
     setSearchQuery,

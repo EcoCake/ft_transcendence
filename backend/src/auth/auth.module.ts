@@ -16,6 +16,8 @@ import { SESSION_TTL_SECONDS } from './session.config';
 	],
 	controllers: [AuthController],
 	providers: [AuthService], //makes dependency injection aka nestjs will construct and hand it to whatever asks for it
-	exports: [AuthService, JwtModule], //JwtModule exported so JwtAuthGuard (used outside this module, eg in posts) can get a JwtService
+	//JwtModule + UsersModule re-exported so JwtAuthGuard (used outside this module, eg in posts) gets
+	//JwtService and UsersService (it checks the account still exists) wherever AuthModule is imported
+	exports: [AuthService, JwtModule, UsersModule],
 })
 export class AuthModule {}
