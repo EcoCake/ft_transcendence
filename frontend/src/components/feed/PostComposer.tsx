@@ -169,7 +169,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="flex gap-4 items-start">
-          <Avatar alt={currentUser.name} size="md" />
+          <Avatar src={currentUser.avatar} alt={currentUser.name} size="md" />
           <div className="flex-1 space-y-3 min-w-0">
             {postType === 'link' && (
               <Input
