@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, ConflictException, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException, Logger, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Reblog } from './reblog.entity';
@@ -8,6 +8,7 @@ import { UsersService } from '../users/users.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/notification.entity';
+import { BlocksService } from '../blocks/blocks.service';
 
 export interface PublicUser {
 	id: string;
@@ -45,6 +46,7 @@ export class ReblogsService {
 		private usersService: UsersService,
 		private realtime: RealtimeGateway,
 		private notifications: NotificationsService,
+		private blocksService: BlocksService,
 	) {}
 
 	private readonly logger = new Logger(ReblogsService.name);
@@ -104,6 +106,10 @@ export class ReblogsService {
 		const post = await this.postsRepository.findOne({ where: { id: postId } });
 		if (!post) {
 			throw new NotFoundException('post not found');
+		}
+
+		if (await this.blocksService.isBlockedEitherWay(userId, post.author.id)) {
+			throw new ForbiddenException('you cant interact with this user');
 		}
 
 		const existing = await this.reblogsRepository.findOne({
