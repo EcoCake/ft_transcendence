@@ -47,6 +47,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <input
             type="text"
             value={searchQuery}
+            maxLength={activeFilter === 'users' ? 50 : 124} //50 for users and 124 for 5tags of 24 + 4 spaces
             onChange={(e) => onSearchChange?.(e.target.value)}
             placeholder={
               activeFilter === 'tags'
