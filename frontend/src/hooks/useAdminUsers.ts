@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { api } from '../lib/api';
 import i18n from '../i18n';
 import { useSocket } from './useSocket';
@@ -15,6 +15,10 @@ export const useAdminUsers = (enabled: boolean) => {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [isLoading, setIsLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
+  const usersRef = useRef(users); //to keep user list updated
+  useEffect(() => {
+    usersRef.current = users;
+  }, [users]);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -53,13 +57,23 @@ export const useAdminUsers = (enabled: boolean) => {
       );
     const handleDeleted = ({ userId }: { userId: string }) =>
       setUsers((prev) => prev.filter((u) => u.id !== userId));
+    //someone came online we dont have in the list = account made after we loaded the page, refetch
+    const handlePresence = ({ userId, isOnline }: { userId: string; isOnline: boolean }) => {
+      if (!usersRef.current.some((u) => u.id === userId)) {
+        if (isOnline) void load();
+          return;
+      }
+  patchUser(userId, { isOnline });
+};
     socket.on('user:role', handleRole);
     socket.on('user:profile', handleProfile);
     socket.on('user:deleted', handleDeleted);
+    socket.on('presence:update', handlePresence);
     return () => {
       socket.off('user:role', handleRole);
       socket.off('user:profile', handleProfile);
       socket.off('user:deleted', handleDeleted);
+      socket.off('presence:update', handlePresence);
     };
   }, [socket, enabled, patchUser]);
 
