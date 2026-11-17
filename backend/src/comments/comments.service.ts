@@ -9,6 +9,7 @@ import { User } from '../users/user.entity';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/notification.entity';
+import { BlocksService } from '../blocks/blocks.service';
 
 export type CommentResponse = { //same thing as in posts, w 2 funcs at bottom. else was leaking sensitive data
 	id: string;
@@ -28,6 +29,7 @@ export class CommentsService {
 		private usersService: UsersService,
 		private realtime: RealtimeGateway,
 		private notifications: NotificationsService,
+		private blocksService: BlocksService,
 	) {}
 
 	private readonly logger = new Logger(CommentsService.name);
@@ -53,6 +55,10 @@ export class CommentsService {
 		const post = await this.postsRepository.findOne({ where: { id: postId }});
 		if (!post){
 			throw new NotFoundException('post not found');
+		}
+
+		if (await this.blocksService.isBlockedEitherWay(authorId, post.author.id)) {
+			throw new ForbiddenException('you cant interact with this user');
 		}
 
 		const author = await this.usersService.findById(authorId);
@@ -128,6 +134,7 @@ export class CommentsService {
 		username: user.username,
 		avatar: user.avatarUrl ?? undefined,
 		isOnline: user.isOnline,
+		role: user.role,
 		};
 	}
 

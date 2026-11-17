@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Follow } from './follow.entity';
 import { UsersService } from '../users/users.service';
-import { User } from '../users/user.entity';
+import { User, UserRole } from '../users/user.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/notification.entity';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
@@ -14,6 +14,7 @@ export interface PublicUser {
 	username: string;
 	displayName: string;
 	avatar?: string;
+	role: UserRole; //shield/sword in the followers list
 }
 
 @Injectable()
@@ -32,6 +33,7 @@ export class FollowsService {
 			username: user.username,
 			displayName: user.displayName ?? undefined,
 			avatar: user.avatarUrl ?? undefined,
+			role: user.role,
 		};
 	}
 

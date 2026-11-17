@@ -5,10 +5,12 @@ import { Link } from 'react-router-dom';
 import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
+import { RoleBadge } from '../ui/RoleBadge';
 import { CommentSection } from './CommentSection';
 import { HeartIcon, CommentIcon, RepeatIcon } from '../ui/Icons';
 import { isSafeUrl } from '../../utils/sanitize';
 import { formatRelativeTime } from '../../utils/time';
+import { isStaff } from '../../utils/roles';
 import type { Post, PostAuthor } from '../../types/post';
 
 interface PostCardProps {
@@ -41,6 +43,8 @@ export const PostCard: React.FC<PostCardProps> = ({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const deleteRef = useRef<HTMLDivElement>(null);
   const isOwner = currentUser.id === post.author.id;
+  //mods/admins get the delete button on everyones posts, the backend checks the role again
+  const canDelete = isOwner || isStaff(currentUser.role);
   const commentsMissing = post.comments === null;
 
   //fetch the comments the first time the section opens, and again if they got dropped
@@ -89,8 +93,11 @@ export const PostCard: React.FC<PostCardProps> = ({
                 to={`/profile/${post.author.username}`}
                 className="group flex items-center gap-2 flex-wrap min-w-0"
               >
-                <span className="font-bold text-sm text-brand-text truncate group-hover:underline">
-                  {post.author.name}
+                <span className="flex items-center gap-1 min-w-0">
+                  <span className="font-bold text-sm text-brand-text truncate group-hover:underline">
+                    {post.author.name}
+                  </span>
+                  <RoleBadge role={post.author.role} />
                 </span>
                 <span className="text-xs text-brand-muted truncate">
                   @{post.author.username}
@@ -106,12 +113,12 @@ export const PostCard: React.FC<PostCardProps> = ({
             </div>
           </div>
 
-          {isOwner && (
+          {canDelete && (
             <div className="relative shrink-0" ref={deleteRef}>
               <button
                 onClick={() => setConfirmingDelete((open) => !open)}
                 className="text-brand-muted hover:text-rose-500 text-xs font-bold transition-colors p-1 rounded-lg hover:bg-brand-surface/50 -mr-1"
-                title={t('feed.deletePost', 'Delete post')}
+                title={isOwner ? t('feed.deletePost', 'Delete post') : t('feed.modDeletePost', 'Delete post (moderation)')}
                 aria-expanded={confirmingDelete}
               >
                 ✕
@@ -130,6 +137,11 @@ export const PostCard: React.FC<PostCardProps> = ({
                     <p className="text-xs font-bold text-brand-text mb-1.5">
                       {t('feed.deleteConfirmTitle', 'Delete post?')}
                     </p>
+                    {!isOwner && (
+                      <p className="text-[10px] text-brand-muted mb-1.5">
+                        {t('feed.modDeleteHint', "You're deleting @{{username}}'s post", { username: post.author.username })}
+                      </p>
+                    )}
                     <div className="flex items-center justify-end gap-3">
                       <button
                         onClick={() => setConfirmingDelete(false)}

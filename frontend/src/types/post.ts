@@ -1,3 +1,5 @@
+import type { UserRole } from './user';
+
 export type PostType = 'text' | 'photo' | 'link' | 'quote';
 
 export interface PostAuthor {
@@ -6,6 +8,7 @@ export interface PostAuthor {
   username: string;
   avatar?: string;
   isOnline?: boolean;
+  role?: UserRole; //mod -> shield, admin -> sword next to the name
 }
 
 export interface Comment {

@@ -3,6 +3,7 @@ import {
   Logger,
   NotFoundException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
@@ -12,6 +13,7 @@ import { UsersService } from '../users/users.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/notification.entity';
+import { BlocksService } from '../blocks/blocks.service';
 
 const PG_UNIQUE_VIOLATION = '23505';
 
@@ -25,6 +27,7 @@ export class LikesService {
     private usersService: UsersService,
     private realtime: RealtimeGateway,
     private notifications: NotificationsService,
+    private blocksService: BlocksService,
   ) {}
 
   private readonly logger = new Logger(LikesService.name);
@@ -52,6 +55,10 @@ export class LikesService {
     const post = await this.postsRepository.findOne({ where: { id: postId } });
     if (!post) {
       throw new NotFoundException('post not found');
+    }
+
+    if (await this.blocksService.isBlockedEitherWay(userId, post.author.id)) {
+      throw new ForbiddenException('you cant interact with this user');
     }
 
     const user = await this.usersService.findById(userId);

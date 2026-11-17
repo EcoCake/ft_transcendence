@@ -80,8 +80,19 @@ export const MainLayout: React.FC = () => {
           />
         )}
 
-        {feedState.error && (
+        {/* both toasts sit in the same corner, an error wins over a success note */}
+        {feedState.error ? (
           <Toast message={feedState.error} type="error" onClose={feedState.clearError} />
+        ) : (
+          feedState.notice && (
+            //keyed so a second "post deleted" right after the first restarts the timer
+            <Toast
+              key={feedState.notice.id}
+              message={feedState.notice.message}
+              type="success"
+              onClose={feedState.clearNotice}
+            />
+          )
         )}
       </div>
     </ChatProvider>

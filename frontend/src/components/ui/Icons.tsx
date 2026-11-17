@@ -111,3 +111,19 @@ export const DotsIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
     <circle cx="19" cy="12" r="1.8" />
   </svg>
 );
+
+//moderator badge
+export const ShieldIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" className={className} {...strokeProps}>
+    <path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-2.5Z" />
+  </svg>
+);
+
+//admin badge
+export const SwordIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" className={className} {...strokeProps}>
+    <path d="M14.5 3.5H20v5.5L10 19l-5.5-5.5 10-10Z" />
+    <path d="m6.5 15.5-3 3 2 2 3-3" />
+    <path d="m4 12 8 8" />
+  </svg>
+);

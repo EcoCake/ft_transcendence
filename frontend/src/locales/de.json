@@ -1,5 +1,6 @@
 {
   "nav": {
+    "admin": "Admin",
     "feed": "Feed",
     "profile": "Mein Profil",
     "settings": "Einstellungen",
@@ -66,9 +67,11 @@
     "removeTag": "Klicken, um Tag zu entfernen"
   },
   "feed": {
+    "deleteCommentConfirm": "Kommentar löschen?",
+    "modDeleteCommentHint": "Du löschst den Kommentar von @{{username}}",
     "noPosts": "Keine Beiträge gefunden.",
     "noComments": "Noch keine Kommentare. Antworte als Erstes!",
-    "writeComment": "Schreibe einen Kommentar...",
+    "writeComment": "Kommentieren...",
     "reply": "Antworten",
     "deletePost": "Beitrag löschen",
     "deleteConfirmTitle": "Beitrag löschen?",
@@ -83,7 +86,11 @@
     "people": "Personen",
     "noPeople": "Keine Nutzer gefunden",
     "peopleError": "Nutzersuche fehlgeschlagen",
-    "you": "Du"
+    "you": "Du",
+    "postCreated": "Beitrag erstellt",
+    "postDeleted": "Beitrag gelöscht",
+    "modDeletePost": "Beitrag löschen (Moderation)",
+    "modDeleteHint": "Du löschst den Beitrag von @{{username}}"
   },
   "settings": {
     "languageTitle": "SPRACHE",
@@ -120,6 +127,12 @@
     "terms": "Nutzungsbedingungen"
   },
   "profile": {
+    "connections": "Verbindungen",
+    "followersTab": "Follower ({{count}})",
+    "followingTab": "Folgt ({{count}})",
+    "noFollowers": "Noch keine Follower",
+    "noFollowing": "Folgt noch niemandem",
+    "moreActions": "Weitere Aktionen",
     "addBanner": "Hover, um ein Banner hinzuzufügen",
     "addBio": "Hier klicken, um eine Bio hinzuzufügen.",
     "bannerAlt": "Profilbanner",
@@ -164,6 +177,11 @@
     "retry": "Erneut versuchen"
   },
   "chat": {
+    "unblock": "Blockierung aufheben",
+    "youBlocked": "Du hast {{name}} blockiert. Diese Person kann dir nicht schreiben.",
+    "cantReply": "Du kannst in dieser Unterhaltung nicht antworten.",
+    "blockedToast": "Du hast @{{username}} blockiert",
+    "unblockedToast": "Du hast die Blockierung von @{{username}} aufgehoben",
     "title": "Nachrichten",
     "tabInbox": "DMs",
     "tabRequests": "Anfragen",
@@ -192,5 +210,43 @@
     "sendError": "Nachricht konnte nicht gesendet werden",
     "tooFast": "Du sendest zu schnell Nachrichten. Warte ein paar Sekunden.",
     "openError": "Chat konnte nicht geöffnet werden, versuch es nochmal"
+  },
+  "roles": {
+    "user": "Nutzer",
+    "mod": "Moderator",
+    "admin": "Admin",
+    "modTools": "Moderator-Werkzeuge",
+    "adminTools": "Admin-Werkzeuge",
+    "makeMod": "Zum Moderator machen",
+    "makeAdmin": "Zum Admin machen",
+    "demoteToMod": "Zum Moderator herabstufen",
+    "removeMod": "Moderator entfernen",
+    "removeAdmin": "Admin entfernen",
+    "deleteUser": "Nutzer löschen",
+    "deleteUserConfirm": "@{{username}} und alle Beiträge löschen?",
+    "nowAdmin": "@{{username}} ist jetzt Admin",
+    "nowMod": "@{{username}} ist jetzt Moderator",
+    "nowUser": "@{{username}} ist wieder ein normaler Nutzer",
+    "userDeleted": "@{{username}} wurde gelöscht"
+  },
+  "admin": {
+    "title": "Admin",
+    "subtitle": "Konten, Rollen und Profile verwalten",
+    "statUsers": "Nutzer",
+    "statOnline": "Online",
+    "statMods": "Moderatoren",
+    "statAdmins": "Admins",
+    "search": "Nach Name, @Nutzername oder E-Mail suchen",
+    "noUsers": "Keine Nutzer gefunden",
+    "forbidden": "Nur Admins können diese Seite sehen.",
+    "role": "Rolle",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "joined": "Beigetreten {{when}}",
+    "has2fa": "2FA aktiv",
+    "editProfile": "Profil bearbeiten",
+    "editTitle": "@{{username}} bearbeiten",
+    "editHint": "Ein leerer Anzeigename behält den aktuellen.",
+    "profileSaved": "Profil von @{{username}} gespeichert"
   }
 }

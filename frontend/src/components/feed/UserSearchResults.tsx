@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../ui/Card';
+import { RoleBadge } from '../ui/RoleBadge';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -53,7 +54,10 @@ export const UserSearchResults: React.FC<UserSearchResultsProps> = ({
                   className="shrink-0"
                 />
                 <span className="min-w-0">
-                  <span className="block truncate text-xs font-bold text-brand-text">{user.name}</span>
+                  <span className="flex items-center gap-1 min-w-0">
+                    <span className="truncate text-xs font-bold text-brand-text">{user.name}</span>
+                    <RoleBadge role={user.role} className="w-3 h-3" />
+                  </span>
                   <span className="block truncate text-[11px] text-brand-muted">@{user.username}</span>
                 </span>
               </Link>

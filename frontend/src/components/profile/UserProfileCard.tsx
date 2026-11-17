@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
+import { RoleBadge } from '../ui/RoleBadge';
 import { useAuth } from '../../hooks/useAuth';
 import { useSocket } from '../../hooks/useSocket';
 
@@ -21,8 +22,9 @@ export const UserProfileCard: React.FC = () => {
         <div className="flex items-center gap-5 min-w-0">
           <Avatar src={user.avatarUrl ?? undefined} alt={name} size="lg" isOnline={isConnected} />
           <div className="space-y-1 min-w-0 flex-1">
-            <h2 className="text-2xl font-bold text-brand-text tracking-normal leading-snug truncate">
-              {name}
+            <h2 className="flex items-center gap-2 min-w-0 text-2xl font-bold text-brand-text tracking-normal leading-snug">
+              <span className="truncate min-w-0">{name}</span>
+              <RoleBadge role={user.role} className="w-5 h-5" />
             </h2>
             <p className="text-xs text-brand-muted font-medium truncate leading-normal">
               @{user.username} • {t('auth.welcome', 'Welcome back')}

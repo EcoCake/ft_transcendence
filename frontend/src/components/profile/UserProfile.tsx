@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { PostCard } from '../feed/PostCard';
+import { RoleBadge } from '../ui/RoleBadge';
+import { FollowListModal } from './FollowListModal';
+import type { FollowTab } from './FollowListModal';
+import type { FollowUser } from '../../types/follow';
 import type { Post, PostAuthor } from '../../types/post';
 
 interface UserProfileProps {
@@ -16,8 +20,8 @@ interface UserProfileProps {
   banner?: string; //saved banner url
   userPosts: Post[];
   rebloggedPosts: Post[];
-  followersCount: number;
-  followingCount: number;
+  followers: FollowUser[];
+  following: FollowUser[];
   isFollowing: boolean;
   canFollow: boolean;
   isTogglingFollow: boolean;
@@ -31,6 +35,8 @@ interface UserProfileProps {
   onDeleteComment: (postId: string, commentId: string) => void;
   onReblogPost?: (postId: string) => void;
   onTagClick?: (tag: string) => void;
+  profileMenu?: React.ReactNode; //the 3 dots (block + mod/admin tools), only on other peoples profiles
+  menuError?: string | null; //a block/role/delete from that menu failed
 }
 
 export const UserProfile: React.FC<UserProfileProps> = ({
@@ -44,8 +50,8 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   banner,
   userPosts,
   rebloggedPosts,
-  followersCount,
-  followingCount,
+  followers,
+  following,
   isFollowing,
   canFollow,
   isTogglingFollow,
@@ -59,9 +65,14 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   onDeleteComment,
   onReblogPost,
   onTagClick,
+  profileMenu,
+  menuError,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'posts' | 'reblogs'>('posts');
+  const [followList, setFollowList] = useState<FollowTab | null>(null); //which list the modal shows, null = closed
+  const followersCount = followers.length;
+  const followingCount = following.length;
   const visiblePosts = activeTab === 'posts' ? userPosts : rebloggedPosts;
 
   // upload states
@@ -117,10 +128,15 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
       {/* header card) */}
-      <Card className="overflow-hidden p-0 border border-brand-muted/20">
+      {/* no overflow-hidden on the card (the banner rounds its own corners), else the 3 dots menu got cut off */}
+      <Card className="p-0 border border-brand-muted/20">
+        {/* 3 dots in the banners top right corner. a sibling over the banner, not inside it:
+            the banner is overflow-hidden (rounds the image) and would cut the open menu off */}
+        {profileMenu && <div className="absolute right-3 top-3 z-20">{profileMenu}</div>}
+
         
         {/* banner*/}
-        <div className="relative h-48 sm:h-56 w-full bg-brand-accent/20 group overflow-hidden">
+        <div className="relative h-48 sm:h-56 w-full bg-brand-accent/20 group overflow-hidden rounded-t-2xl">
           {banner ? (
             <img
               src={banner}
@@ -211,8 +227,9 @@ export const UserProfile: React.FC<UserProfileProps> = ({
           )}
 
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-brand-text">
-              {profileUser.name}
+            <h1 className="flex items-center justify-center gap-1.5 min-w-0 text-xl sm:text-2xl font-bold text-brand-text">
+              <span className="truncate min-w-0">{profileUser.name}</span>
+              <RoleBadge role={profileUser.role} className="w-5 h-5" />
             </h1>
             <p className="text-xs sm:text-sm text-brand-muted">
               @{profileUser.username}
@@ -221,14 +238,23 @@ export const UserProfile: React.FC<UserProfileProps> = ({
 
           {/* follow counts + follow button */}
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs sm:text-sm text-brand-muted">
-            <span>
+            {/* the counts open the actual lists */}
+            <button
+              type="button"
+              onClick={() => setFollowList('followers')}
+              className="rounded-lg px-1 -mx-1 hover:text-brand-text hover:underline transition-colors"
+            >
               <span className="font-bold text-brand-text">{followersCount}</span>{' '}
               {t('profile.followers', 'followers', { count: followersCount })}
-            </span>
-            <span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFollowList('following')}
+              className="rounded-lg px-1 -mx-1 hover:text-brand-text hover:underline transition-colors"
+            >
               <span className="font-bold text-brand-text">{followingCount}</span>{' '}
               {t('profile.following', 'following', { count: followingCount })}
-            </span>
+            </button>
             {!isOwnProfile && canFollow && (
               <Button
                 type="button"
@@ -255,6 +281,9 @@ export const UserProfile: React.FC<UserProfileProps> = ({
           </div>
           {followError && (
             <p className="text-xs font-semibold text-danger break-words">{followError}</p>
+          )}
+          {menuError && (
+            <p className="text-xs font-semibold text-danger break-words" role="alert">{menuError}</p>
           )}
 
           {/* Bio Display or Editor */}
@@ -369,6 +398,13 @@ export const UserProfile: React.FC<UserProfileProps> = ({
           ))
         )}
       </div>
+      <FollowListModal
+        tab={followList}
+        onTabChange={setFollowList}
+        onClose={() => setFollowList(null)}
+        followers={followers}
+        following={following}
+      />
     </div>
   );
 };

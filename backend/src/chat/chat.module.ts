@@ -8,6 +8,7 @@ import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../users/users.module';
 import { FollowsModule } from '../follows/follows.module';
 import { RealtimeModule } from '../realtime/realtime.module';
+import { BlocksModule } from '../blocks/blocks.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { RealtimeModule } from '../realtime/realtime.module';
     UsersModule, //look up sender/recipient
     FollowsModule, //mutual follow check, inbox vs requests
     RealtimeModule, //push messages/read/accept live to both users rooms
+    BlocksModule, //no messages while either one blocked the other
   ],
   controllers: [ChatController],
   providers: [ChatService],

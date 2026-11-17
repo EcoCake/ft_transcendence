@@ -19,6 +19,8 @@ export interface ConversationSummary {
   lastMessage: ChatMessage | null;
   unreadCount: number;
   updatedAt: string;
+  blockedByMe: boolean; //I blocked them, the window shows an unblock bar instead of the input
+  blockedMe: boolean; //they blocked me, input locked
 }
 
 export interface MessagesPage {

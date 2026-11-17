@@ -1,10 +1,13 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Spinner } from '../ui/Spinner';
+import { RoleBadge } from '../ui/RoleBadge';
+import { isStaff } from '../../utils/roles';
+import { useDismiss } from '../../hooks/useDismiss';
 import type { Comment, PostAuthor } from '../../types/post';
 import { formatRelativeTime } from '../../utils/time';
 
@@ -22,9 +25,15 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
   onDeleteComment,
 }) => {
   const { t, i18n } = useTranslation();
+  const canModerate = isStaff(currentUser.role); //mods/admins can delete anyones comment
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  //which comments "delete?" popover is open, one at a time. the ref sits on that comments ✕ wrapper
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const closeConfirm = useCallback(() => setConfirmingId(null), []);
+  useDismiss(confirmRef, confirmingId !== null, closeConfirm);
   const isValid = newComment.trim().length > 0 && newComment.length <= 200 && !isSubmitting;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -78,7 +87,9 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
           isOnline={currentUser.isOnline}
           className="mt-1"
         />
-        <div className="flex-1 flex gap-2 items-end bg-brand-surface/50 rounded-xl p-2.5 border border-brand-muted/20 focus-within:border-brand-accent/50 transition-colors min-w-0">
+        {/* the feed keeps cards wide enough for this row (FeedSection TILE_MIN_WIDTH). flex-wrap is the safety net:
+            if it still doesnt fit (long translation, tiny phone) Reply drops under the text instead of squashing it */}
+        <div className="flex-1 flex flex-wrap gap-2 items-end bg-brand-surface/50 rounded-xl p-2.5 border border-brand-muted/20 focus-within:border-brand-accent/50 transition-colors min-w-0">
           <textarea
             ref={textareaRef}
             rows={1}
@@ -86,7 +97,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             placeholder={t('feed.writeComment', 'Write a comment...')}
-            className="flex-1 min-w-0 bg-transparent text-xs text-brand-text placeholder:text-brand-muted focus:outline-none resize-none leading-relaxed max-h-[120px] overflow-y-auto"
+            className="flex-1 min-w-[6rem] bg-transparent text-xs text-brand-text placeholder:text-brand-muted focus:outline-none resize-none leading-relaxed max-h-[120px] overflow-y-auto"
             maxLength={200}
           />
           <Button
@@ -94,7 +105,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
             variant="primary"
             size="sm"
             disabled={!isValid}
-            className="shrink-0 whitespace-nowrap !py-1 !px-3.5 text-xs"
+            className="shrink-0 whitespace-nowrap !py-1 !px-3.5 text-xs ml-auto"
           >
             {t('feed.reply', 'Reply')}
           </Button>
@@ -123,15 +134,18 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
               <div className="flex-1 min-w-0 space-y-0.5">
                 {/* min-w-0 on the name + shrink-0 on the time, else "3 minutes ago" wrapped onto 3 lines in narrow cards */}
                 <div className="flex items-center justify-between gap-2 min-w-0">
-                  <Link
-                    to={`/profile/${comment.author.username}`}
-                    className="font-bold text-brand-text truncate min-w-0 hover:underline"
-                  >
-                    {comment.author.name}{' '}
-                    <span className="font-normal text-brand-muted text-[10px]">
-                      @{comment.author.username}
-                    </span>
-                  </Link>
+                  <span className="flex items-center gap-1 min-w-0">
+                    <Link
+                      to={`/profile/${comment.author.username}`}
+                      className="font-bold text-brand-text truncate min-w-0 hover:underline"
+                    >
+                      {comment.author.name}{' '}
+                      <span className="font-normal text-brand-muted text-[10px]">
+                        @{comment.author.username}
+                      </span>
+                    </Link>
+                    <RoleBadge role={comment.author.role} className="w-3 h-3" />
+                  </span>
                   <span className="text-[10px] text-brand-muted/70 shrink-0 whitespace-nowrap">
                     {formatRelativeTime(comment.createdAt, i18n.language)}
                   </span>
@@ -141,14 +155,59 @@ export const CommentSection: React.FC<CommentSectionProps> = ({
                 </p>
               </div>
 
-              {currentUser.id === comment.author.id && (
-                <button
-                  onClick={() => onDeleteComment(comment.id)}
-                  className="shrink-0 text-brand-muted hover:text-rose-500 text-[10px] font-bold p-1 transition-colors"
-                  title={t('feed.deleteComment', 'Delete comment')}
-                >
-                  ✕
-                </button>
+              {(currentUser.id === comment.author.id || canModerate) && (
+                <div className="relative shrink-0" ref={confirmingId === comment.id ? confirmRef : undefined}>
+                  <button
+                    onClick={() => setConfirmingId((open) => (open === comment.id ? null : comment.id))}
+                    className="text-brand-muted hover:text-rose-500 text-[10px] font-bold p-1 transition-colors"
+                    title={t('feed.deleteComment', 'Delete comment')}
+                    aria-expanded={confirmingId === comment.id}
+                  >
+                    ✕
+                  </button>
+
+                  {/* opens upwards so it stays inside this card, downwards it slid under the next card in the grid */}
+                  <AnimatePresence>
+                    {confirmingId === comment.id && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                        transition={{ duration: 0.15 }}
+                        role="alertdialog"
+                        className="absolute right-0 bottom-full mb-1 z-50 bg-brand-surface border border-brand-muted/30 rounded-xl shadow-xl px-3 py-2 whitespace-nowrap"
+                      >
+                        <p className="text-xs font-bold text-brand-text mb-1.5">
+                          {t('feed.deleteCommentConfirm', 'Delete comment?')}
+                        </p>
+                        {currentUser.id !== comment.author.id && (
+                          <p className="text-[10px] text-brand-muted mb-1.5">
+                            {t('feed.modDeleteCommentHint', "You're deleting @{{username}}'s comment", {
+                              username: comment.author.username,
+                            })}
+                          </p>
+                        )}
+                        <div className="flex items-center justify-end gap-3">
+                          <button
+                            onClick={closeConfirm}
+                            className="text-xs font-bold text-brand-muted hover:text-brand-text transition-colors"
+                          >
+                            {t('feed.cancel', 'Cancel')}
+                          </button>
+                          <button
+                            onClick={() => {
+                              closeConfirm();
+                              onDeleteComment(comment.id);
+                            }}
+                            className="text-xs font-bold text-white bg-rose-500 hover:bg-rose-600 rounded-full px-2.5 py-1 transition-colors"
+                          >
+                            {t('feed.confirmDelete', 'Delete')}
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               )}
             </motion.div>
           ))}

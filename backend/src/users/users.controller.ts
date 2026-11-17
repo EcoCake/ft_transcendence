@@ -16,6 +16,7 @@ export class UsersController {
 			username: user.username,
 			avatar: user.avatarUrl ?? undefined,
 			isOnline: user.isOnline,
+			role: user.role,
 		}));
 	}
 
@@ -35,6 +36,7 @@ export class UsersController {
 			avatar: user.avatarUrl ?? undefined,
 			banner: user.bannerUrl ?? undefined,
 			isOnline: user.isOnline,
+			role: user.role,
 			createdAt: user.createdAt,
 		};
 	}

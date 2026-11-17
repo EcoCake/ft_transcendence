@@ -8,6 +8,7 @@ import { UsersModule } from '../users/users.module';
 import { AuthModule } from '../auth/auth.module';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { BlocksModule } from '../blocks/blocks.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     AuthModule,
     RealtimeModule, //for the gateway, to announce new like counts live
     NotificationsModule, //tell the post author someone liked it
+    BlocksModule,
   ],
   providers: [LikesService],
   controllers: [LikesController],
