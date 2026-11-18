@@ -8,6 +8,7 @@ import { FollowListModal } from './FollowListModal';
 import type { FollowTab } from './FollowListModal';
 import type { FollowUser } from '../../types/follow';
 import type { Post, PostAuthor } from '../../types/post';
+import { isValidImage } from '../../utils/upload';
 
 interface UserProfileProps {
   currentUser: PostAuthor;
@@ -98,6 +99,10 @@ export const UserProfile: React.FC<UserProfileProps> = ({
     const file = e.target.files?.[0];
     e.target.value = ''; //empty the picker so choosing the same file again still works
     if (!file) return;
+    if (!isValidImage(file)) {
+      setUploadError(t('profile.uploadError', 'Could not upload the image. Use a JPG, PNG, WEBP or GIF under 5 MB.'));
+      return;
+    }
 
     setIsUploading(true);
     setUploadError(null);

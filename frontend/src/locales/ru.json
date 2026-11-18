@@ -64,7 +64,8 @@
 "attachImage": "Прикрепить изображение",
 "previewAlt": "Предпросмотр вложения",
 "removeImage": "Удалить изображение",
-"removeTag": "Нажмите, чтобы удалить тег"
+"removeTag": "Нажмите, чтобы удалить тег",
+"fileInvalid": "Используйте JPG, PNG, WEBP или GIF размером до 5 МБ."
 },
 "feed": {
 "deleteCommentConfirm": "Удалить комментарий?",

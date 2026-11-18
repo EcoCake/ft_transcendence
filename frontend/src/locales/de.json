@@ -64,7 +64,8 @@
     "attachImage": "Bild anhängen",
     "previewAlt": "Vorschau des Anhangs",
     "removeImage": "Bild entfernen",
-    "removeTag": "Klicken, um Tag zu entfernen"
+    "removeTag": "Klicken, um Tag zu entfernen",
+    "fileInvalid": "Verwende ein JPG, PNG, WEBP oder GIF unter 5 MB."
   },
   "feed": {
     "deleteCommentConfirm": "Kommentar löschen?",

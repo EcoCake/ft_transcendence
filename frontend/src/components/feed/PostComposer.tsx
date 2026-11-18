@@ -9,6 +9,7 @@ import { Input } from '../ui/Input';
 import { parseHashtags } from '../../utils/hashtags';
 import { isSafeUrl } from '../../utils/sanitize';
 import type { PostAuthor, PostType, CreatePostHandler } from '../../types/post';
+import { isValidImage } from '../../utils/upload';
 
 interface PostComposerProps {
   currentUser: PostAuthor;
@@ -36,6 +37,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
   const [linkUrl, setLinkUrl] = useState('');
   const [attribution, setAttribution] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fileError, setFileError] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -62,7 +64,11 @@ export const PostComposer: React.FC<PostComposerProps> = ({
   const processFile = (file: File) => {
     if (!canAttachImage) return;
     //drag and drop skips the pickers accept list, so check the type here too
-    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) return;
+    if (!isValidImage(file)) {
+      setFileError(true);
+      return;
+    }
+    setFileError(false);
     if (imagePreview) URL.revokeObjectURL(imagePreview); //if picked 2nd image: free the 1st preview
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
@@ -235,6 +241,12 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                   ✕
                 </button>
               </div>
+            )}
+
+            {fileError && (
+              <p className="text-xs text-rose-500">
+                {t('composer.fileInvalid', 'Use a JPG, PNG, WEBP or GIF under 5 MB.')}
+              </p>
             )}
 
             {tags.length > 0 && (
