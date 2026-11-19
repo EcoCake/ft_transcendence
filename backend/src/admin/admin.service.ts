@@ -18,6 +18,14 @@ export class AdminService {
     private realtime: RealtimeGateway,
   ) {}
 
+
+
+  //pre-this other admins could take out the seeded one
+  private isRootAdmin(user: User): boolean {
+    return user.username === process.env.ADMIN_USERNAME;
+  }
+
+
   //who can do what:
   //admin -> any role on anyone (user/mod/admin), except themselves
   //mod   -> can only make a plain user a mod. cant demote other mods or touch admins
@@ -35,6 +43,9 @@ export class AdminService {
     ]);
     if (!target) {
       throw new NotFoundException('user not found');
+    }
+    if (this.isRootAdmin(target)){
+      throw new ForbiddenException('the main admin is untouchable');
     }
     //RolesGuard already let only mods/admins in, actor is fresh from the db there too
     if (actor?.role !== UserRole.ADMIN) {
@@ -57,6 +68,15 @@ export class AdminService {
   //admin fixes someones display name / bio (inappropriate content). an empty display name is ignored instead of
   //saved, the name everywhere falls back to displayName ?? username and "" would show up as a blank name
   async updateUser(targetId: string, dto: UpdateProfileDto): Promise<User> {
+
+    const target = await this.usersService.findById(targetId);
+    if (!target) {
+      throw new NotFoundException('user not found');
+    }
+    if (this.isRootAdmin(target)) {
+      throw new ForbiddenException('the main admin cant be changed');
+    }
+
     const displayName = dto.displayName?.trim();
     const saved = await this.usersService.updateProf(targetId, {
       displayName: displayName || undefined,
@@ -75,6 +95,15 @@ export class AdminService {
     if (actorId === targetId) {
       throw new BadRequestException('you cant delete your own account here');
     }
+
+    const target = await this.usersService.findById(targetId);
+    if (!target) {
+      throw new NotFoundException('user not found');
+    }
+    if (this.isRootAdmin(target)) {
+      throw new ForbiddenException('the main admin is eternal');
+    }
+
     await this.usersService.remove(targetId);
     //cascade took their posts/comments with them, open feeds drop those without a refresh
     this.realtime.emitToAll('user:deleted', { userId: targetId });

@@ -120,6 +120,7 @@
   "common": {
     "close": "Close",
     "genericError": "Something went wrong",
+    "forbidden": "You're not allowed to do that",
     "retry": "Try again"
   },
   "footer": {

@@ -120,6 +120,7 @@
   "common": {
     "close": "Schließen",
     "genericError": "Etwas ist schiefgelaufen",
+    "forbidden": "Das darfst du nicht",
     "retry": "Erneut versuchen"
   },
   "footer": {
