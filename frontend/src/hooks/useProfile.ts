@@ -89,9 +89,10 @@ export const useProfile = (userId: string) => {
 
   const isFollowing = Boolean(user && followers.some((f) => f.id === user.id));
 
-  //optimistic, rolled back if the api refuses (eg 409 already following)
-  const toggleFollow = useCallback(async () => {
-    if (!user || !userId || isTogglingFollow) return;
+  //optimistic, rolled back if the api refuses (eg 409 already following).
+  //resolves to the new state (true = now following) so the page can toast it, null when nothing changed
+  const toggleFollow = useCallback(async (): Promise<boolean | null> => {
+    if (!user || !userId || isTogglingFollow) return null;
     const me: FollowUser = {
       id: user.id,
       username: user.username,
@@ -106,9 +107,11 @@ export const useProfile = (userId: string) => {
     try {
       if (wasFollowing) await api.delete(`/follows/${userId}`);
       else await api.post(`/follows/${userId}`);
+      return !wasFollowing;
     } catch (err) {
       setFollowers((prev) => (wasFollowing ? withUser(prev, me) : withoutUser(prev, user.id)));
       setError(errorMessage(err));
+      return null;
     } finally {
       setIsTogglingFollow(false);
     }

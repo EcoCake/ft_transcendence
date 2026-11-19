@@ -92,6 +92,17 @@ const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOw
   };
   const profile = useProfile(profileUser.id);
 
+  //failures already show under the button (followError), only success gets the toast
+  const handleToggleFollow = async () => {
+    const nowFollowing = await profile.toggleFollow();
+    if (nowFollowing === null) return;
+    feed.notify(
+      nowFollowing
+        ? t('profile.followedToast', 'You followed @{{username}}', { username: profileUser.username })
+        : t('profile.unfollowedToast', 'You no longer follow @{{username}}', { username: profileUser.username })
+    );
+  };
+
   //sends the picked image to the backend, then reloads our user so the new picture shows everywhere
   const uploadImage = async (kind: 'avatar' | 'banner', file: File) => {
     const box = new FormData();
@@ -135,7 +146,7 @@ const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOw
         canFollow={Boolean(profileUser.id)}
         isTogglingFollow={profile.isTogglingFollow}
         followError={profile.error}
-        onToggleFollow={profile.toggleFollow}
+        onToggleFollow={() => void handleToggleFollow()}
         onMessage={() => void openChatWithUser(profileUser.id)}
         onDeletePost={feed.deletePost}
         onToggleLike={feed.toggleLike}
