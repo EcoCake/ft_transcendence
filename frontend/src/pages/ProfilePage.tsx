@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useOutletContext, useNavigate } from 'react-router-dom';
 import { UserProfile } from '../components/profile/UserProfile';
@@ -39,6 +39,12 @@ const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOw
   const [blockError, setBlockError] = useState<string | null>(null);
   const [isBlocking, setIsBlocking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+
+  //fetch this persons posts + reblogs once the profile is known (id is empty while it loads)
+  const { loadProfilePosts } = feed;
+  useEffect(() => {
+    if (profileUser.id) void loadProfilePosts(profileUser.id);
+  }, [profileUser.id, loadProfilePosts]);
 
   //admin edit, the modal shows the error itself so this just rethrows. badge/name update right away
   //(the socket echo does the same for everyone else)

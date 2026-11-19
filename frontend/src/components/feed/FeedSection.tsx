@@ -9,6 +9,7 @@ import { Card } from '../ui/Card';
 import { Spinner } from '../ui/Spinner';
 import type { useFeed } from '../../hooks/useFeed';
 import type { Post } from '../../types/post';
+import { Button } from '../ui/Button';
 
 //grid rows are only as tall as the tallest item sharing that row, so mixed
 //card heights leave dead space under shorter neighbours. giving every tile
@@ -84,12 +85,11 @@ export const FeedSection: React.FC = () => {
     addComment,
     deleteComment,
     handleTagClick,
+    hasMore,
+    isLoadingMore,
+    loadMore,
   } = useOutletContext<ReturnType<typeof useFeed>>();
   const userSearch = useUserSearch(searchQuery, filterType === 'users');
-
-  //TODO: infinite scroll was removed when this switched to real data, GET /api/posts
-  //returns the whole feed in one go. bring the IntersectionObserver sentinel back
-  //once the backend supports pagination (?cursor= or ?page=)
 
   return (
     <div className="space-y-6">
@@ -148,6 +148,14 @@ export const FeedSection: React.FC = () => {
           ))}
         </div>
       )}
+      {!searchQuery.trim() && hasMore && (
+        <div className="flex justify-center">
+          <Button variant="outline" size="sm" disabled={isLoadingMore} onClick={() => void loadMore()}>
+            {isLoadingMore ? t('feed.loadingMore', 'Loading...') : t('feed.loadMore', 'Load more posts')}
+          </Button>
+        </div>
+      )}
+
     </div>
   );
 };

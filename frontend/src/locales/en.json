@@ -91,7 +91,9 @@
     "postCreated": "Post created",
     "postDeleted": "Post deleted",
     "modDeletePost": "Delete post (moderation)",
-    "modDeleteHint": "You're deleting @{{username}}'s post"
+    "modDeleteHint": "You're deleting @{{username}}'s post",
+    "loadMore": "Load more posts",
+    "loadingMore": "Loading..."
   },
   "settings": {
     "languageTitle": "LANGUAGE",

@@ -95,6 +95,9 @@ export const useFeed = () => {
 
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const feedCursor = useRef<string | null>(null);   //createdAt of the oldest post the FEED gave us
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<FeedNotice | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -109,21 +112,29 @@ export const useFeed = () => {
   const loadingComments = useRef(new Set<string>());
 
   //own reblogs and likes fetched alongside so those buttons show the right state on load
-  const fetchFeed = useCallback(async (): Promise<Post[]> => {
-    const [rawPosts, myReblogs, myLikes] = await Promise.all([
-      api.get<ApiPost[]>('/posts'),
-      api.get<{ id: string }[]>(`/reblogs/user/${userId}`),
-      api.get<string[]>('/posts/liked'),
-    ]);
-    const rebloggedIds = new Set(myReblogs.map((p) => p.id));
-    const likedIds = new Set(myLikes);
-    return rawPosts.map((p) => toPost(p, rebloggedIds, likedIds));
-  }, [userId]);
+  const fetchFeed = useCallback(
+    async (before?: string): Promise<{ posts: Post[]; hasMore: boolean }> => { //optinal bookmark
+      const url = before ? `/posts?before=${encodeURIComponent(before)}` : '/posts';
+      const [page, myReblogs, myLikes] = await Promise.all([
+        api.get<{ items: ApiPost[]; hasMore: boolean }>(url),
+        api.get<{ id: string }[]>(`/reblogs/user/${userId}`),
+        api.get<string[]>('/posts/liked'),
+      ]);
+      const rebloggedIds = new Set(myReblogs.map((p) => p.id));
+      const likedIds = new Set(myLikes);
+      const loaded = page.items.map((p) => toPost(p, rebloggedIds, likedIds));
+      feedCursor.current = loaded.length ? loaded[loaded.length - 1].createdAt : feedCursor.current;
+      return { posts: loaded, hasMore: page.hasMore };
+    },
+    [userId]
+  );
 
   const reloadPosts = useCallback(async () => {
     setIsLoading(true);
     try {
-      setPosts(await fetchFeed());
+      const page = await fetchFeed();
+      setPosts(page.posts);
+      setHasMore(page.hasMore);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -131,12 +142,33 @@ export const useFeed = () => {
     }
   }, [fetchFeed]);
 
+
+  //next (older) page, appended at the bottom. mergePosts skips ones we already have
+  const loadMore = useCallback(async () => {
+    if (isLoadingMore || !hasMore || !feedCursor.current) return;
+    setIsLoadingMore(true);
+    try {
+      const page = await fetchFeed(feedCursor.current);
+      setPosts((prev) => mergePosts(prev, page.posts));
+      setHasMore(page.hasMore);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [isLoadingMore, hasMore, fetchFeed]);
+
+
   //initial load: state only set from the promise callbacks (not synchronously
   //in the effect body) and cancelled so strictmodes double mount cant race
   useEffect(() => {
     let cancelled = false;
     fetchFeed()
-      .then((loaded) => !cancelled && setPosts(loaded))
+      .then((page) => {
+        if (cancelled) return;
+        setPosts(page.posts);
+        setHasMore(page.hasMore);
+      })
       .catch((err) => !cancelled && setError(errorMessage(err)))
       .finally(() => !cancelled && setIsLoading(false));
     return () => {
@@ -331,7 +363,10 @@ export const useFeed = () => {
     if (!socket) return;
     const handleReconnect = () => {
       fetchFeed()
-        .then(setPosts)
+        .then((page) => {
+          setPosts(page.posts);
+          setHasMore(page.hasMore);
+        })
         .catch((err) => setError(errorMessage(err)));
     };
     socket.io.on('reconnect', handleReconnect);
@@ -485,6 +520,26 @@ export const useFeed = () => {
       } catch (err) {
         if (err instanceof ApiError && (err.status === 404 || err.status === 400)) return 'missing'; //400 = not a uuid
         return 'error';
+      }
+    },
+    [userId]
+  );
+
+  //a profile shows all posts + reblogs of one user, the paged feed might not have them yet.
+  //merged into the feed state like search results so they get live likes/comments too
+  const loadProfilePosts = useCallback(
+    async (profileId: string) => {
+      try {
+        const [found, myReblogs, myLikes] = await Promise.all([
+          api.get<ApiPost[]>(`/posts/user/${profileId}`),
+          api.get<{ id: string }[]>(`/reblogs/user/${userId}`),
+          api.get<string[]>('/posts/liked'),
+        ]);
+        const rebloggedIds = new Set(myReblogs.map((p) => p.id));
+        const likedIds = new Set(myLikes);
+        setPosts((prev) => mergePosts(prev, found.map((p) => toPost(p, rebloggedIds, likedIds))));
+      } catch {
+        //the profile still shows whatever the feed already has
       }
     },
     [userId]
@@ -664,5 +719,9 @@ export const useFeed = () => {
     loadComments,
     addComment,
     deleteComment,
+    hasMore,
+    isLoadingMore,
+    loadMore,
+    loadProfilePosts,
   };
 };

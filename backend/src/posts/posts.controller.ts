@@ -23,6 +23,7 @@ import type { Express } from 'express';
 import { multerConfig, UPLOADS_URL_PREFIX } from '../multer.config';
 import { UploadCleanupInterceptor } from '../upload-cleanup.interceptor';
 import { PostType } from './post.entity';
+import { isISO8601 } from 'class-validator'; //format checks for real date since we dont trust url on this one
 
 @Controller('posts')
 export class PostsController {
@@ -55,15 +56,25 @@ export class PostsController {
     return this.postsService.create(dto, req.user.sub, imageUrl);
   }
 
-  @Get() //GET /api/posts, whole feed for now, no pagination yet
-  async findAll() {
-    return this.postsService.findAll();
+  //GET /api/posts?before=<iso date>, newest first, one page + hasMore. no before = the newest page
+  @Get()
+  async findAll(@Query('before') before?: string) {
+    if (before !== undefined && !isISO8601(before)) {
+      throw new BadRequestException('before must be an ISO date');
+    }
+    return this.postsService.findAll(before ? new Date(before) : undefined);
   }
 
   //GET /api/posts/search?tags=cats,dogs -> posts carrying all those tags, newest first
   @Get('search')
   async search(@Query() query: SearchPostsQuery) {
     return this.postsService.searchByTags(query.tags);
+  }
+
+  //GET /api/posts/user/<id> -> their posts + their reblogs, for the profile page
+  @Get('user/:userId')
+  async findForProfile(@Param('userId', ParseUUIDPipe) userId: string) {
+    return this.postsService.findForProfile(userId);
   }
 
   //GET /api/posts/by-id/:id, one post with its counts (the post page, notifications link there).

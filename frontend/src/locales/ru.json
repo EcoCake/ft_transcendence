@@ -91,7 +91,9 @@
 "people": "Люди",
 "noPeople": "Пользователи не найдены",
 "peopleError": "Не удалось найти пользователей",
-"you": "Вы"
+"you": "Вы",
+"loadMore": "Загрузить ещё",
+"loadingMore": "Загрузка..."
 },
 "settings": {
 "languageTitle": "ЯЗЫК",

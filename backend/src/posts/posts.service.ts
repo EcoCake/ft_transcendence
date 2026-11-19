@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, LessThan } from 'typeorm';
 import { Post, PostType } from './post.entity';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UsersService } from '../users/users.service';
@@ -35,6 +35,8 @@ export type PostResponse = Omit<Post, 'author'> & {
   reblogsCount: number;
   commentsCount: number;
 };
+
+export const FEED_PAGE_SIZE = 5;
 
 @Injectable()
 export class PostsService {
@@ -102,11 +104,33 @@ export class PostsService {
     return response;
   }
 
-  async findAll(): Promise<PostResponse[]> {
-    //newest first matches the feed order on frontend
+  //newest go top so dont impact bookmark/cursor, bookmark at createdAt of 20ths for next 20, hasMore checks for 21 if true we can load more
+  async findAll(
+    before?: Date,
+    limit = FEED_PAGE_SIZE,
+  ): Promise<{ items: PostResponse[]; hasMore: boolean }> {
     const posts = await this.postsRepository.find({
+      where: before ? { createdAt: LessThan(before) } : {},
       order: { createdAt: 'DESC' },
+      take: limit + 1,
     });
+    const hasMore = posts.length > limit;
+    return { items: await this.withCounts(posts.slice(0, limit)), hasMore };
+  }
+
+  //everything one profile shows: their own posts + the ones they reblogged, newest first.
+  //not paged, one persons posts stay small and the tab titles show the full counts
+  async findForProfile(userId: string): Promise<PostResponse[]> {
+    const posts = await this.postsRepository
+      .createQueryBuilder('p')
+      .leftJoinAndSelect('p.author', 'author') //eager doesnt apply to query builders so gotta manually send
+      .where('author.id = :userId', { userId })
+      .orWhere(
+        'EXISTS (SELECT 1 FROM reblog r WHERE r."postId" = p.id AND r."userId" = :userId)',
+        { userId },
+      )
+      .orderBy('p.createdAt', 'DESC')
+      .getMany();
     return this.withCounts(posts);
   }
 
