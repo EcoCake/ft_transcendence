@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Follow } from './follow.entity';
@@ -7,6 +7,7 @@ import { User, UserRole } from '../users/user.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/notification.entity';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { BlocksService } from '../blocks/blocks.service';
 
 //same system as in postservice since eager
 export interface PublicUser {
@@ -25,6 +26,7 @@ export class FollowsService {
 		private usersService: UsersService,
 		private notifications: NotificationsService,
 		private realtime: RealtimeGateway,
+		private blocksService: BlocksService,
 	) {}
 
 	private toPublicUser(user: User): PublicUser {
@@ -68,6 +70,10 @@ export class FollowsService {
 		});
 		if (existing) {
 			throw new ConflictException('already following this user');
+		}
+
+		if (await this.blocksService.isBlockedEitherWay(followerId, followedId)) {
+  			throw new ForbiddenException('you cant interact with this user');
 		}
 
 		const follow = this.followsRepository.create({follower, followed});
