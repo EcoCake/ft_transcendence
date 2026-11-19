@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import i18n from '../i18n';
 import { useAuth } from './useAuth';
 import { useSocket } from './useSocket';
 import type { FollowUser } from '../types/follow';
+import { errorMessage } from '../utils/errorMessage';
 
 export type { FollowUser };
 
@@ -12,9 +12,6 @@ const withUser = (list: FollowUser[], u: FollowUser) =>
   list.some((f) => f.id === u.id) ? list : [...list, u];
 const withoutUser = (list: FollowUser[], id: string) =>
   list.some((f) => f.id === id) ? list.filter((f) => f.id !== id) : list;
-
-const errorMessage = (err: unknown) =>
-  err instanceof Error ? err.message : i18n.t('common.genericError', 'Something went wrong');
 
 //follow lists + reblogged post ids for one profile. 
 // //(see usePublicProfile), can be empty while loading or for an unknown user -> nothing fetched, no follow
@@ -92,9 +89,10 @@ export const useProfile = (userId: string) => {
 
   const isFollowing = Boolean(user && followers.some((f) => f.id === user.id));
 
-  //optimistic, rolled back if the api refuses (eg 409 already following)
-  const toggleFollow = useCallback(async () => {
-    if (!user || !userId || isTogglingFollow) return;
+  //optimistic, rolled back if the api refuses (eg 409 already following).
+  //resolves to the new state (true = now following) so the page can toast it, null when nothing changed
+  const toggleFollow = useCallback(async (): Promise<boolean | null> => {
+    if (!user || !userId || isTogglingFollow) return null;
     const me: FollowUser = {
       id: user.id,
       username: user.username,
@@ -109,9 +107,11 @@ export const useProfile = (userId: string) => {
     try {
       if (wasFollowing) await api.delete(`/follows/${userId}`);
       else await api.post(`/follows/${userId}`);
+      return !wasFollowing;
     } catch (err) {
       setFollowers((prev) => (wasFollowing ? withUser(prev, me) : withoutUser(prev, user.id)));
       setError(errorMessage(err));
+      return null;
     } finally {
       setIsTogglingFollow(false);
     }

@@ -64,7 +64,8 @@
 "attachImage": "Прикрепить изображение",
 "previewAlt": "Предпросмотр вложения",
 "removeImage": "Удалить изображение",
-"removeTag": "Нажмите, чтобы удалить тег"
+"removeTag": "Нажмите, чтобы удалить тег",
+"fileInvalid": "Используйте JPG, PNG, WEBP или GIF размером до 5 МБ."
 },
 "feed": {
 "deleteCommentConfirm": "Удалить комментарий?",
@@ -119,6 +120,7 @@
 "common": {
 "close": "Закрыть",
 "genericError": "Что-то пошло не так",
+"forbidden": "У вас нет прав на это действие",
 "retry": "Попробовать снова"
 },
 "footer": {
@@ -148,6 +150,8 @@
 "postsTab": "Посты ({{count}})",
 "reblogsTab": "Реблоги ({{count}})",
 "unfollow": "Отписаться",
+"followedToast": "Вы подписались на @{{username}}",
+"unfollowedToast": "Вы больше не подписаны на @{{username}}",
 "uploadAvatar": "Загрузить фото профиля",
 "uploadBanner": "Загрузить баннер",
 "followers_one": "подписчик",
@@ -248,6 +252,10 @@
 "delete": "Удалить",
 "joined": "Присоединился {{when}}",
 "has2fa": "2FA включена",
+"has2faOff": "2FA выключена",
+"email": "Email",
+"noBio": "Нет описания",
+"bio": "О себе",
 "editProfile": "Редактировать профиль",
 "editTitle": "Редактировать @{{username}}",
 "editHint": "Пустое отображаемое имя оставляет текущее.",

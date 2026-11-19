@@ -28,6 +28,7 @@ export const AdminUserRow: React.FC<AdminUserRowProps> = ({ user, isSelf, onRole
   const moderation = useModeration(user.id);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const name = user.displayName || user.username;
+  const online = isUserOnline(user.id);
 
   const roleLabel = (role: UserRole) =>
     role === 'admin' ? t('roles.admin', 'Admin') : role === 'mod' ? t('roles.mod', 'Moderator') : t('roles.user', 'User');
@@ -67,22 +68,16 @@ export const AdminUserRow: React.FC<AdminUserRowProps> = ({ user, isSelf, onRole
             src={user.avatarUrl ?? undefined}
             alt={user.username}
             size="sm"
-            isOnline={isUserOnline(user.id)}
+            isOnline={online}
             className="shrink-0"
           />
           <span className="min-w-0">
-            <span className="flex items-center gap-1 min-w-0">
-              <span className="truncate text-sm font-bold text-brand-text group-hover:underline">{name}</span>
+            <span className="flex flex-wrap items-center gap-1 min-w-0">
+              <span className="min-w-0 break-words text-sm font-bold text-brand-text group-hover:underline">{name}</span>
               <RoleBadge role={user.role} />
               {isSelf && <span className="shrink-0 text-[10px] font-bold text-brand-muted">({t('feed.you', 'You')})</span>}
             </span>
-            <span className="block truncate text-[11px] text-brand-muted">
-              @{user.username} · {user.email}
-            </span>
-            <span className="block truncate text-[10px] text-brand-muted/70">
-              {t('admin.joined', 'Joined {{when}}', { when: formatRelativeTime(user.createdAt, i18n.language) })}
-              {user.twoFactorEnabled && ` · ${t('admin.has2fa', '2FA on')}`}
-            </span>
+            <span className="block break-all text-[11px] text-brand-muted">@{user.username}</span>
           </span>
         </Link>
 
@@ -133,6 +128,27 @@ export const AdminUserRow: React.FC<AdminUserRowProps> = ({ user, isSelf, onRole
           )}
         </div>
       </div>
+
+      {/* every field the admin api gives us, wrapped instead of truncated so nothing gets cut off on phones */}
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[11px] sm:pl-11">
+        <dt className="font-bold text-brand-muted">{t('admin.email', 'Email')}</dt>
+        <dd className="min-w-0 break-all text-brand-text">{user.email}</dd>
+        <dt className="font-bold text-brand-muted">{t('admin.bio', 'Bio')}</dt>
+        <dd className="min-w-0 break-words whitespace-pre-line text-brand-text">
+          {user.bio || <span className="text-brand-muted/70">{t('admin.noBio', 'No bio')}</span>}
+        </dd>
+      </dl>
+      <p className="flex flex-wrap gap-x-2 gap-y-1 text-[10px] text-brand-muted sm:pl-11">
+        <span className={online ? 'font-bold text-emerald-600' : undefined}>
+          {online ? t('profile.online', 'Online') : t('profile.offline', 'Offline')}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span title={new Date(user.createdAt).toLocaleString(i18n.language)}>
+          {t('admin.joined', 'Joined {{when}}', { when: formatRelativeTime(user.createdAt, i18n.language) })}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{user.twoFactorEnabled ? t('admin.has2fa', '2FA on') : t('admin.has2faOff', '2FA off')}</span>
+      </p>
 
       {confirmingDelete && (
         <div className="flex flex-wrap items-center justify-end gap-3 rounded-xl bg-rose-500/10 px-3 py-2" role="alertdialog">

@@ -7,6 +7,7 @@ import i18n from '../i18n';
 import { useAuth } from './useAuth';
 import { usePresence } from './usePresence';
 import { useSocket } from './useSocket';
+import { errorMessage } from '../utils/errorMessage';
 
 export type SearchFilterType = 'tags' | 'users';
 
@@ -83,9 +84,6 @@ const mergePosts = (prev: Post[], incoming: Post[]): Post[] => {
 };
 
 const SEARCH_DEBOUNCE_MS = 250;
-
-const errorMessage = (err: unknown) =>
-  err instanceof Error ? err.message : i18n.t('common.genericError', 'Something went wrong');
 
 export const useFeed = () => {
   const { user, refreshUser, expireSession } = useAuth();

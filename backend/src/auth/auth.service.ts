@@ -165,13 +165,13 @@ export class AuthService implements OnModuleInit{
     }
 
     if (code == user.lastUsed2FACode) {
-      throw new UnauthorizedException('code already used');
+      throw new BadRequestException('code already used');
     }
 
     const isValid = authenticator.check(code, user.twoFactorSecret); //true or false, checks db vs code from phone
 
     if (!isValid) {
-      throw new UnauthorizedException('invalid 2FA code');
+      throw new BadRequestException('invalid 2FA code');
     }
 
     await this.usersService.setLastUsed2FACode(userId, code);
@@ -187,13 +187,13 @@ export class AuthService implements OnModuleInit{
     }
 
     if (code == user.lastUsed2FACode) {
-      throw new UnauthorizedException('code already used');
+      throw new BadRequestException('code already used');
     }
 
     const isValid = authenticator.check(code, user.twoFactorSecret); //need a valid code so a stolen session cant just turn 2fa off
 
     if (!isValid) {
-      throw new UnauthorizedException('invalid 2FA code');
+      throw new BadRequestException('invalid 2FA code');
     }
 
     await this.usersService.disableTwoFactor(userId);

@@ -94,66 +94,73 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* nav links */}
-        <nav className="flex items-center gap-1 shrink-0">
-          <NavLink
-            to="/feed"
-            className={({ isActive }) =>
-              `px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                isActive
-                  ? 'bg-brand-accent/15 text-brand-accent'
-                  : 'text-brand-muted hover:text-brand-text'
-              }`
-            }
-          >
-            {t('nav.feed', 'Feed')}
-          </NavLink>
-
-          <NavLink
-            to="/profile"
-            end
-            className={() =>
-              `px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                isOwnProfileActive
-                  ? 'bg-brand-accent/15 text-brand-accent'
-                  : 'text-brand-muted hover:text-brand-text'
-              }`
-            }
-          >
-            {t('nav.profile', 'My Profile')}
-          </NavLink>
-
-          <NavLink
-            to="/settings"
-            className={({ isActive }) =>
-              `px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                isActive
-                  ? 'bg-brand-accent/15 text-brand-accent'
-                  : 'text-brand-muted hover:text-brand-text'
-              }`
-            }
-          >
-            {t('nav.settings', 'Settings')}
-          </NavLink>
-
-          {/* admin dashboard link, only admins (the page and the api check again) */}
-          {user?.role === 'admin' && (
+        {/* nav links. admins get a 4th link and on a ~375px phone the row no longer fit: a shrink-0 row pushed
+            the page wider than the screen (the empty bar on iphone), wrapping dropped the icons on their own line.
+            so the row stays one line and only the text links scroll sideways if they ever overflow. the icons sit
+            outside that scroller on purpose, an overflow container would clip their dropdowns */}
+        <nav className="flex items-center gap-1 min-w-0 max-w-full">
+          <div className="flex items-center gap-0.5 sm:gap-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <NavLink
-              to="/admin"
+              to="/feed"
               className={({ isActive }) =>
-                `px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                `shrink-0 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
                   isActive
                     ? 'bg-brand-accent/15 text-brand-accent'
                     : 'text-brand-muted hover:text-brand-text'
                 }`
               }
             >
-              {t('nav.admin', 'Admin')}
+              {t('nav.feed', 'Feed')}
             </NavLink>
-          )}
 
-          <MessagesButton />
-          <NotificationBell />
+            <NavLink
+              to="/profile"
+              end
+              className={() =>
+                `shrink-0 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
+                  isOwnProfileActive
+                    ? 'bg-brand-accent/15 text-brand-accent'
+                    : 'text-brand-muted hover:text-brand-text'
+                }`
+              }
+            >
+              {t('nav.profile', 'My Profile')}
+            </NavLink>
+
+            <NavLink
+              to="/settings"
+              className={({ isActive }) =>
+                `shrink-0 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
+                  isActive
+                    ? 'bg-brand-accent/15 text-brand-accent'
+                    : 'text-brand-muted hover:text-brand-text'
+                }`
+              }
+            >
+              {t('nav.settings', 'Settings')}
+            </NavLink>
+
+            {/* admin dashboard link, only admins (the page and the api check again) */}
+            {user?.role === 'admin' && (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  `shrink-0 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
+                    isActive
+                      ? 'bg-brand-accent/15 text-brand-accent'
+                      : 'text-brand-muted hover:text-brand-text'
+                  }`
+                }
+              >
+                {t('nav.admin', 'Admin')}
+              </NavLink>
+            )}
+          </div>
+
+          <div className="flex items-center shrink-0">
+            <MessagesButton />
+            <NotificationBell />
+          </div>
         </nav>
 
       </div>

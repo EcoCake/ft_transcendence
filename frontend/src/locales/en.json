@@ -64,7 +64,8 @@
     "attachImage": "Attach image",
     "previewAlt": "Attachment preview",
     "removeImage": "Remove image",
-    "removeTag": "Click to remove tag"
+    "removeTag": "Click to remove tag",
+    "fileInvalid": "Use a JPG, PNG, WEBP or GIF under 5 MB."
   },
   "feed": {
     "deleteCommentConfirm": "Delete comment?",
@@ -119,6 +120,7 @@
   "common": {
     "close": "Close",
     "genericError": "Something went wrong",
+    "forbidden": "You're not allowed to do that",
     "retry": "Try again"
   },
   "footer": {
@@ -147,6 +149,8 @@
     "postsTab": "Posts ({{count}})",
     "reblogsTab": "Reblogs ({{count}})",
     "unfollow": "Unfollow",
+    "followedToast": "You followed @{{username}}",
+    "unfollowedToast": "You no longer follow @{{username}}",
     "uploadAvatar": "Upload profile picture",
     "uploadBanner": "Upload banner photo",
     "followers_one": "follower",
@@ -244,6 +248,10 @@
     "delete": "Delete",
     "joined": "Joined {{when}}",
     "has2fa": "2FA on",
+    "has2faOff": "2FA off",
+    "email": "Email",
+    "noBio": "No bio",
+    "bio": "Bio",
     "editProfile": "Edit profile",
     "editTitle": "Edit @{{username}}",
     "editHint": "An empty display name keeps the current one.",
