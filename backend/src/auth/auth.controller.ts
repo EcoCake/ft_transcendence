@@ -43,6 +43,8 @@ export class AuthController {
 		private usersService: UsersService,
 	) {} //declares and assigns in one
 
+
+	@Throttle({ default: { limit: 5, ttl: 60000 } }) //against mass account creation
 	@Post('register') //adds register so url is now POST auth/register
 	async register(@Body() dto: RegisterDto) {
 		const user = await this.authService.register(

@@ -24,12 +24,14 @@ import { multerConfig, UPLOADS_URL_PREFIX } from '../multer.config';
 import { UploadCleanupInterceptor } from '../upload-cleanup.interceptor';
 import { PostType } from './post.entity';
 import { isISO8601 } from 'class-validator'; //format checks for real date since we dont trust url on this one
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('posts')
 export class PostsController {
   constructor(private postsService: PostsService) {}
 
   @UseGuards(JwtAuthGuard) //must be logged in, cookie checked and verified here
+  @Throttle({ default: { limit: 10, ttl: 60000 } }) //10 posts per min, against spam
   @Post() //POST /api/posts, json for text/link/quote posts, FormData with a "file" for photo posts
   //FileInterceptor checks type + 5MB and saves it (does nothing for json),
   //UploadCleanupInterceptor deletes that file again if the post gets refused for any reason
