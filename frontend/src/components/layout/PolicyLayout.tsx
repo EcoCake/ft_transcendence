@@ -25,17 +25,22 @@ export const PolicyLayout: React.FC = () => {
   if (user) return <MainLayout />;
 
   return (
-    <div className="min-h-screen flex flex-col bg-brand-bg text-brand-text">
+    //dvh not screen: 100vh on mobile ignores the browser toolbar, so the page was
+    //taller than the visible area and the fixed footer hid under the toolbar
+    <div className="min-h-dvh flex flex-col bg-brand-bg text-brand-text">
       <header className="px-4 py-2.5 border-b border-brand-muted/15 bg-brand-surface/90">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
-          <Link to="/login" className="text-lg font-black shrink-0 hover:opacity-80 transition-opacity">
+          {/* logo is the part that gives way on narrow phones: if this row overflows the
+              page gets wider than the screen and mobile browsers push the fixed footer
+              below the visible area */}
+          <Link to="/login" className="text-base sm:text-lg font-black min-w-0 truncate hover:opacity-80 transition-opacity">
             ft_transcendence<span className="text-brand-accent">.</span>
           </Link>
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <LanguageSwitcher />
             <Link
               to="/login"
-              className="px-3 py-1.5 rounded-xl text-xs font-bold text-brand-muted hover:text-brand-text transition-colors shrink-0 whitespace-nowrap"
+              className="px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold text-brand-muted hover:text-brand-text transition-colors shrink-0 whitespace-nowrap"
             >
               {t('auth.login', 'Log In')}
             </Link>

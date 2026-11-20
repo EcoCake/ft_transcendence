@@ -90,7 +90,7 @@ export const LoginPage: React.FC = () => {
   }[mode];
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-brand-bg text-brand-text px-4">
+    <div className="relative min-h-dvh flex items-center justify-center bg-brand-bg text-brand-text px-4">
       <LanguageSwitcher className="absolute top-4 right-4" />
 
       <Card className="w-full max-w-sm p-8">
