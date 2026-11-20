@@ -2,12 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionCard } from '../ui/SectionCard';
 import { Dropdown } from '../ui/Dropdown';
-
-const LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'de', label: 'Deutsch' },
-  { code: 'ru', label: 'Русский' },
-];
+import { LANGUAGES } from '../../i18n';
 
 export const LanguageSelectorCard: React.FC = () => {
   const { t, i18n } = useTranslation();

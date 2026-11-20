@@ -262,5 +262,25 @@
     "editTitle": "@{{username}} bearbeiten",
     "editHint": "Ein leerer Anzeigename behält den aktuellen.",
     "profileSaved": "Profil von @{{username}} gespeichert"
+  },
+  "privacy": {
+    "title": "DATENSCHUTZERKLÄRUNG",
+    "updated": "Zuletzt aktualisiert: November 2026",
+    "collectTitle": "Welche Daten wir erheben",
+    "collectBody": "Für Benutzerkonten von 42 Ft_Transcendence erheben wir grundlegende Profildaten (Benutzername, E-Mail, Avatar und 2FA-Status), die für den Betrieb deines Microblogging-Kontos notwendig sind.",
+    "cookiesTitle": "Cookies & lokaler Speicher",
+    "cookiesBody": "Wir verwenden ein notwendiges Sitzungs-Cookie, damit du angemeldet bleibst, und den lokalen Speicher für deine Spracheinstellung.",
+    "githubTitle": "Anmeldung mit GitHub",
+    "githubBody": "Wenn du dich mit GitHub anmeldest, erhalten wir deine GitHub-Konto-ID, deinen Benutzernamen, Anzeigenamen, Avatar und deine verifizierte E-Mail-Adresse. Wir verwenden diese Daten nur, um dein Konto zu erstellen und zu identifizieren. Wir erhalten oder speichern niemals dein GitHub-Passwort und behalten nach der Anmeldung kein GitHub-Zugriffstoken. Du kannst unseren Zugriff jederzeit in deinen GitHub-Einstellungen unter „Applications“ widerrufen."
+  },
+  "terms": {
+    "title": "NUTZUNGSBEDINGUNGEN",
+    "updated": "Zuletzt aktualisiert: Juli 2026",
+    "useTitle": "Zulässige Nutzung",
+    "useBody": "Mit der Nutzung von ft_transcendence verpflichtest du dich, keine Inhalte zu veröffentlichen, die gegen die Community-Richtlinien verstoßen, andere Nutzer belästigen oder versuchen, die Infrastruktur der Plattform auszunutzen.",
+    "moderationTitle": "Inhalte & Moderation",
+    "moderationBody": "Administratoren und Moderatoren behalten sich das Recht vor, Beiträge zu entfernen, Tags zu löschen oder Konten zu sperren, die gegen die Richtlinien der Seite verstoßen.",
+    "availabilityTitle": "Verfügbarkeit der Plattform",
+    "availabilityBody": "Dieser Dienst wird im Rahmen eines Lernprojekts für 42 Ft_Transcendence ohne ausdrückliche Gewährleistung bereitgestellt."
   }
 }

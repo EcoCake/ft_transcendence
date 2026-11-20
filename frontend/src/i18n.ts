@@ -6,6 +6,13 @@ import en from './locales/en.json';
 import de from './locales/de.json';
 import ru from './locales/ru.json';
 
+//one list for every language picker (settings card + login/policy switcher)
+export const LANGUAGES = [
+  { code: 'en', label: 'English', short: 'EN' },
+  { code: 'de', label: 'Deutsch', short: 'DE' },
+  { code: 'ru', label: 'Русский', short: 'RU' },
+] as const;
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
@@ -15,7 +22,7 @@ i18n
       de: { translation: de },
       ru: { translation: ru },
     },
-    supportedLngs: ['en', 'de', 'ru'],
+    supportedLngs: LANGUAGES.map((l) => l.code),
     load: 'languageOnly', // Normalizes 'ru-RU' -> 'ru' and 'de-DE' -> 'de'
     fallbackLng: 'en',
     detection: {
