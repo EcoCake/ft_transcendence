@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { MainLayout } from './MainLayout';
 import { Footer } from './Footer';
 import { Spinner } from '../ui/Spinner';
+import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 
 //privacy/terms have to be readable before signing up, so they cant sit behind
 //RequireAuth. logged in users still get the normal app chrome around them,
@@ -30,12 +31,15 @@ export const PolicyLayout: React.FC = () => {
           <Link to="/login" className="text-lg font-black shrink-0 hover:opacity-80 transition-opacity">
             ft_transcendence<span className="text-brand-accent">.</span>
           </Link>
-          <Link
-            to="/login"
-            className="px-3 py-1.5 rounded-xl text-xs font-bold text-brand-muted hover:text-brand-text transition-colors shrink-0 whitespace-nowrap"
-          >
-            {t('auth.login', 'Log In')}
-          </Link>
+          <div className="flex items-center gap-2 min-w-0">
+            <LanguageSwitcher />
+            <Link
+              to="/login"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold text-brand-muted hover:text-brand-text transition-colors shrink-0 whitespace-nowrap"
+            >
+              {t('auth.login', 'Log In')}
+            </Link>
+          </div>
         </div>
       </header>
 

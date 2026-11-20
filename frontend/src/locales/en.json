@@ -262,5 +262,25 @@
     "editTitle": "Edit @{{username}}",
     "editHint": "An empty display name keeps the current one.",
     "profileSaved": "Saved @{{username}}'s profile"
+  },
+  "privacy": {
+    "title": "PRIVACY POLICY",
+    "updated": "Last updated: November 2026",
+    "collectTitle": "Information We Collect",
+    "collectBody": "For 42 Ft_Transcendence user accounts, we collect basic profile information (username, email, avatar, and 2FA status) necessary to operate your microblogging account.",
+    "cookiesTitle": "Cookies & Local Storage",
+    "cookiesBody": "We use an essential session cookie to keep you logged in, and local storage for your language preference.",
+    "githubTitle": "Login with GitHub",
+    "githubBody": "If you sign in with GitHub, we receive your GitHub account ID, username, display name, avatar and verified email address. We use them only to create and identify your account. We never receive or store your GitHub password, and we don't keep a GitHub access token after login. You can revoke our access at any time in your GitHub settings under Applications."
+  },
+  "terms": {
+    "title": "TERMS OF SERVICE",
+    "updated": "Last updated: July 2026",
+    "useTitle": "Acceptable Use",
+    "useBody": "By accessing ft_transcendence, you agree not to post content that violates community guidelines, harasses other users, or attempts to exploit the platform infrastructure.",
+    "moderationTitle": "Content & Moderation",
+    "moderationBody": "Site Administrators and Moderators reserve the right to remove posts, delete tags, or ban accounts that breach site policies.",
+    "availabilityTitle": "Platform Availability",
+    "availabilityBody": "This service is provided as part of an educational project for 42 Ft_Transcendence without express warranties."
   }
 }

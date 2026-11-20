@@ -5,6 +5,7 @@ import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { Footer } from '../components/layout/Footer';
+import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
 import { useAuth } from '../hooks/useAuth';
 
 type Mode = 'login' | 'register' | '2fa';
@@ -89,7 +90,9 @@ export const LoginPage: React.FC = () => {
   }[mode];
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-brand-bg text-brand-text px-4">
+    <div className="relative min-h-screen flex items-center justify-center bg-brand-bg text-brand-text px-4">
+      <LanguageSwitcher className="absolute top-4 right-4" />
+
       <Card className="w-full max-w-sm p-8">
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1 text-center">
