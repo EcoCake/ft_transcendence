@@ -93,7 +93,11 @@
     "modDeletePost": "Delete post (moderation)",
     "modDeleteHint": "You're deleting @{{username}}'s post",
     "loadMore": "Load more posts",
-    "loadingMore": "Loading..."
+    "loadingMore": "Loading...",
+    "sortNewest": "Newest",
+    "sortOldest": "Oldest",
+    "sortPopular": "Most liked",
+    "loadMoreResults": "Load more results"
   },
   "settings": {
     "languageTitle": "LANGUAGE",

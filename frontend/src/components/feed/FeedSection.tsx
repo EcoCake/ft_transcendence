@@ -88,6 +88,11 @@ export const FeedSection: React.FC = () => {
     hasMore,
     isLoadingMore,
     loadMore,
+    searchSort,
+    setSearchSort,
+    searchHasMore,
+    isLoadingMoreResults,
+    loadMoreResults,
   } = useOutletContext<ReturnType<typeof useFeed>>();
   const userSearch = useUserSearch(searchQuery, filterType === 'users');
 
@@ -107,6 +112,28 @@ export const FeedSection: React.FC = () => {
             failed={userSearch.failed}
             currentUserId={currentUser.id}
           />
+        </div>
+      )}
+
+      {/* sort, only while searching tags */}
+      {filterType === 'tags' && searchQuery.trim() && (
+        <div className="flex justify-center gap-1">
+          {(['newest', 'oldest', 'popular'] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setSearchSort(s)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors ${
+                searchSort === s ? 'bg-brand-accent/15 text-brand-accent' : 'text-brand-muted hover:text-brand-text'
+              }`}
+            >
+              {s === 'newest'
+                ? t('feed.sortNewest', 'Newest')
+                : s === 'oldest'
+                ? t('feed.sortOldest', 'Oldest')
+                : t('feed.sortPopular', 'Most liked')}
+            </button>
+          ))}
         </div>
       )}
 
@@ -155,7 +182,13 @@ export const FeedSection: React.FC = () => {
           </Button>
         </div>
       )}
-
+      {filterType === 'tags' && searchQuery.trim() && searchHasMore && (
+        <div className="flex justify-center">
+          <Button variant="outline" size="sm" disabled={isLoadingMoreResults} onClick={() => void loadMoreResults()}>
+            {isLoadingMoreResults ? t('feed.loadingMore', 'Loading...') : t('feed.loadMoreResults', 'Load more results')}
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

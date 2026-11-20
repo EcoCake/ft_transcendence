@@ -68,7 +68,7 @@ export class PostsController {
   //GET /api/posts/search?tags=cats,dogs -> posts carrying all those tags, newest first
   @Get('search')
   async search(@Query() query: SearchPostsQuery) {
-    return this.postsService.searchByTags(query.tags);
+    return this.postsService.searchByTags(query.tags, query.sort, query.offset);
   }
 
   //GET /api/posts/user/<id> -> their posts + their reblogs, for the profile page

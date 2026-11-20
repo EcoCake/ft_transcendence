@@ -93,7 +93,11 @@
 "peopleError": "Не удалось найти пользователей",
 "you": "Вы",
 "loadMore": "Загрузить ещё",
-"loadingMore": "Загрузка..."
+"loadingMore": "Загрузка...",
+"sortNewest": "Новые",
+"sortOldest": "Старые",
+"sortPopular": "Популярные",
+"loadMoreResults": "Загрузить ещё результаты"
 },
 "settings": {
 "languageTitle": "ЯЗЫК",

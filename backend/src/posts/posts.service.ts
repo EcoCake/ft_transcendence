@@ -14,6 +14,7 @@ import { ReblogsService } from '../reblogs/reblogs.service';
 import { CommentsService } from '../comments/comments.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { deleteUpload } from '../multer.config';
+import type { SearchSort } from './dto/search-posts.dto';
 
 //what the feed is allowed to show about a posts author NOT the full User row:
 //Post.author is eager loaded so without this GET /api/posts would hand out every
@@ -36,7 +37,8 @@ export type PostResponse = Omit<Post, 'author'> & {
   commentsCount: number;
 };
 
-export const FEED_PAGE_SIZE = 5;
+export const FEED_PAGE_SIZE = 20;
+export const SEARCH_PAGE_SIZE = 20;
 
 @Injectable()
 export class PostsService {
@@ -137,12 +139,25 @@ export class PostsService {
   //tag search, newest first. a post matches when every searched tag is part of one of its tags
   //(substring, so "cat" finds #cats too, same as the old client side filter did). tags are one comma
   //separated column (simple-array) so they get split in sql, the leading # stripped and lowercased
-  async searchByTags(tags: string[], limit = 100): Promise<PostResponse[]> {
+  //additionally returns by popularity when asked
+  async searchByTags(
+    tags: string[],
+    sort: SearchSort = 'newest',
+    offset = 0,
+    limit = SEARCH_PAGE_SIZE,
+  ): Promise<{ items: PostResponse[]; hasMore: boolean }> {
     const qb = this.postsRepository
       .createQueryBuilder('p')
-      .leftJoinAndSelect('p.author', 'author') //eager doesnt apply to query builders
-      .orderBy('p.createdAt', 'DESC')
-      .take(limit);
+      .leftJoinAndSelect('p.author', 'author') //eager doesnt apply to query builders, so gotta send manually
+      .limit(limit + 1)
+      .offset(offset);
+    if (sort === 'popular') {
+      qb.orderBy('(SELECT COUNT(*) FROM "like" l WHERE l."postId" = p.id)', 'DESC')
+        .addOrderBy('p.createdAt', 'DESC'); //if same likes, newest first
+    } else {
+      qb.orderBy('p.createdAt', sort === 'oldest' ? 'ASC' : 'DESC');
+    }
+
     tags.forEach((tag, i) => {
       //% and _ are LIKE wildcards, escape them so they match literally
       const escaped = tag.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -151,7 +166,10 @@ export class PostsService {
         { [`tag${i}`]: `%${escaped}%` },
       );
     });
-    return this.withCounts(await qb.getMany());
+    const posts = await qb.getMany();
+    const hasMore = posts.length > limit;
+    return { items: await this.withCounts(posts.slice(0, limit)), hasMore };
+
   }
 
   //likes/reblogs/comments counts for a list of posts, one grouped query each
