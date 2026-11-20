@@ -91,7 +91,13 @@
 "people": "Люди",
 "noPeople": "Пользователи не найдены",
 "peopleError": "Не удалось найти пользователей",
-"you": "Вы"
+"you": "Вы",
+"loadMore": "Загрузить ещё",
+"loadingMore": "Загрузка...",
+"sortNewest": "Новые",
+"sortOldest": "Старые",
+"sortPopular": "Популярные",
+"loadMoreResults": "Загрузить ещё результаты"
 },
 "settings": {
 "languageTitle": "ЯЗЫК",

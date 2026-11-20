@@ -76,6 +76,11 @@ const bareTag = (tag: string) => tag.replace(/^#+/, '').toLowerCase();
 //newest first, used to put fetched posts in the right spot and to order search results
 const byNewest = (a: Post, b: Post) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0);
 
+export type SearchSort = 'newest' | 'oldest' | 'popular';
+const byOldest = (a: Post, b: Post) => byNewest(b, a);
+//most likes first, same likes -> newest first
+const byPopular = (a: Post, b: Post) => b.likesCount - a.likesCount || byNewest(a, b); //if b > a, res pos so b first
+
 //add posts we dont have yet (search results, the post page) and keep the list newest first
 const mergePosts = (prev: Post[], incoming: Post[]): Post[] => {
   const known = new Set(prev.map((p) => p.id));
@@ -95,10 +100,19 @@ export const useFeed = () => {
 
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const feedCursor = useRef<string | null>(null);   //createdAt of the oldest post the FEED gave us
+
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<FeedNotice | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<SearchFilterType>('tags');
+  //search pagination offset instead of feedcursor date
+  const [searchSort, setSearchSort] = useState<SearchSort>('newest');
+  const [searchHasMore, setSearchHasMore] = useState(false);
+  const [isLoadingMoreResults, setIsLoadingMoreResults] = useState(false);
+  const searchOffset = useRef(0); //count posts instead of date since popular filter wont care for dates and we need keep count of whats seen
 
   //like/reblog requests still waiting on the api, keyed "like:<postId>" / "reblog:<postId>".
   //a fast double click would otherwise read the same old isLiked twice (state hasnt rerendered yet),
@@ -109,21 +123,29 @@ export const useFeed = () => {
   const loadingComments = useRef(new Set<string>());
 
   //own reblogs and likes fetched alongside so those buttons show the right state on load
-  const fetchFeed = useCallback(async (): Promise<Post[]> => {
-    const [rawPosts, myReblogs, myLikes] = await Promise.all([
-      api.get<ApiPost[]>('/posts'),
-      api.get<{ id: string }[]>(`/reblogs/user/${userId}`),
-      api.get<string[]>('/posts/liked'),
-    ]);
-    const rebloggedIds = new Set(myReblogs.map((p) => p.id));
-    const likedIds = new Set(myLikes);
-    return rawPosts.map((p) => toPost(p, rebloggedIds, likedIds));
-  }, [userId]);
+  const fetchFeed = useCallback(
+    async (before?: string): Promise<{ posts: Post[]; hasMore: boolean }> => { //optinal bookmark
+      const url = before ? `/posts?before=${encodeURIComponent(before)}` : '/posts';
+      const [page, myReblogs, myLikes] = await Promise.all([
+        api.get<{ items: ApiPost[]; hasMore: boolean }>(url),
+        api.get<{ id: string }[]>(`/reblogs/user/${userId}`),
+        api.get<string[]>('/posts/liked'),
+      ]);
+      const rebloggedIds = new Set(myReblogs.map((p) => p.id));
+      const likedIds = new Set(myLikes);
+      const loaded = page.items.map((p) => toPost(p, rebloggedIds, likedIds));
+      feedCursor.current = loaded.length ? loaded[loaded.length - 1].createdAt : feedCursor.current;
+      return { posts: loaded, hasMore: page.hasMore };
+    },
+    [userId]
+  );
 
   const reloadPosts = useCallback(async () => {
     setIsLoading(true);
     try {
-      setPosts(await fetchFeed());
+      const page = await fetchFeed();
+      setPosts(page.posts);
+      setHasMore(page.hasMore);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -131,12 +153,33 @@ export const useFeed = () => {
     }
   }, [fetchFeed]);
 
+
+  //next (older) page, appended at the bottom. mergePosts skips ones we already have
+  const loadMore = useCallback(async () => {
+    if (isLoadingMore || !hasMore || !feedCursor.current) return;
+    setIsLoadingMore(true);
+    try {
+      const page = await fetchFeed(feedCursor.current);
+      setPosts((prev) => mergePosts(prev, page.posts));
+      setHasMore(page.hasMore);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [isLoadingMore, hasMore, fetchFeed]);
+
+
   //initial load: state only set from the promise callbacks (not synchronously
   //in the effect body) and cancelled so strictmodes double mount cant race
   useEffect(() => {
     let cancelled = false;
     fetchFeed()
-      .then((loaded) => !cancelled && setPosts(loaded))
+      .then((page) => {
+        if (cancelled) return;
+        setPosts(page.posts);
+        setHasMore(page.hasMore);
+      })
       .catch((err) => !cancelled && setError(errorMessage(err)))
       .finally(() => !cancelled && setIsLoading(false));
     return () => {
@@ -296,20 +339,37 @@ export const useFeed = () => {
   //so they get live likes/comments like everything else, the filter below then picks them out.
   //debounced: typing "#cats" shouldnt fire 5 requests
   const searchTagsKey = filterType === 'tags' ? parseSingleWordTags(searchQuery).map(bareTag).filter(Boolean).join(',') : '';
+
+  //one page of search results + our likes/reblogs so the hearts are right
+  const fetchSearchPage = useCallback(
+    async (tagsKey: string, sort: SearchSort, offset: number) => {
+      const [page, myReblogs, myLikes] = await Promise.all([
+        api.get<{ items: ApiPost[]; hasMore: boolean }>(
+          `/posts/search?tags=${encodeURIComponent(tagsKey)}&sort=${sort}&offset=${offset}`
+        ),
+        api.get<{ id: string }[]>(`/reblogs/user/${userId}`),
+        api.get<string[]>('/posts/liked'),
+      ]);
+      const rebloggedIds = new Set(myReblogs.map((p) => p.id));
+      const likedIds = new Set(myLikes);
+      return { posts: page.items.map((p) => toPost(p, rebloggedIds, likedIds)), hasMore: page.hasMore };
+    },
+    [userId]
+  );
+
+  //runs when sorttext/button changes and waits after typing done so 1 req and not 5
   useEffect(() => {
     if (!searchTagsKey) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      Promise.all([
-        api.get<ApiPost[]>(`/posts/search?tags=${encodeURIComponent(searchTagsKey)}`),
-        api.get<{ id: string }[]>(`/reblogs/user/${userId}`),
-        api.get<string[]>('/posts/liked'),
-      ])
-        .then(([found, myReblogs, myLikes]) => {
+      setSearchHasMore(false);
+      searchOffset.current = 0;
+      fetchSearchPage(searchTagsKey, searchSort, 0)
+        .then((page) => {
           if (cancelled) return;
-          const rebloggedIds = new Set(myReblogs.map((p) => p.id));
-          const likedIds = new Set(myLikes);
-          setPosts((prev) => mergePosts(prev, found.map((p) => toPost(p, rebloggedIds, likedIds))));
+          setPosts((prev) => mergePosts(prev, page.posts));
+          setSearchHasMore(page.hasMore);
+          searchOffset.current = page.posts.length;
         })
         .catch(() => {
           //the client side filter still shows what we have loaded, no need for an error toast
@@ -319,7 +379,24 @@ export const useFeed = () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [searchTagsKey, userId]);
+  }, [searchTagsKey, searchSort, fetchSearchPage]);
+
+  //next page of the same search, skips the ones we already have
+  const loadMoreResults = useCallback(async () => {
+    if (isLoadingMoreResults || !searchHasMore || !searchTagsKey) return;
+    setIsLoadingMoreResults(true);
+    try {
+      const page = await fetchSearchPage(searchTagsKey, searchSort, searchOffset.current);
+      setPosts((prev) => mergePosts(prev, page.posts));
+      setSearchHasMore(page.hasMore);
+      searchOffset.current += page.posts.length;
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setIsLoadingMoreResults(false);
+    }
+  }, [isLoadingMoreResults, searchHasMore, searchTagsKey, searchSort, fetchSearchPage]);
+
 
   //catch up after a reconnect: while the socket was down (wifi drop, backend restart) we missed
   //every event and socket.io doesnt replay old ones so we ask the db again once we are back it has
@@ -331,7 +408,10 @@ export const useFeed = () => {
     if (!socket) return;
     const handleReconnect = () => {
       fetchFeed()
-        .then(setPosts)
+        .then((page) => {
+          setPosts(page.posts);
+          setHasMore(page.hasMore);
+        })
         .catch((err) => setError(errorMessage(err)));
     };
     socket.io.on('reconnect', handleReconnect);
@@ -387,8 +467,8 @@ export const useFeed = () => {
       }
 
       return true;
-    }).sort(byNewest); //most recent first, whatever order they were merged in
-  }, [postsWithLiveAuthor, searchQuery, filterType]);
+    }).sort(searchSort === 'popular' ? byPopular : searchSort === 'oldest' ? byOldest : byNewest);
+  }, [postsWithLiveAuthor, searchQuery, filterType, searchSort]);
 
   const handleTagClick = (tag: string) => {
     const cleanTag = tag.startsWith('#') ? tag : `#${tag}`;
@@ -485,6 +565,26 @@ export const useFeed = () => {
       } catch (err) {
         if (err instanceof ApiError && (err.status === 404 || err.status === 400)) return 'missing'; //400 = not a uuid
         return 'error';
+      }
+    },
+    [userId]
+  );
+
+  //a profile shows all posts + reblogs of one user, the paged feed might not have them yet.
+  //merged into the feed state like search results so they get live likes/comments too
+  const loadProfilePosts = useCallback(
+    async (profileId: string) => {
+      try {
+        const [found, myReblogs, myLikes] = await Promise.all([
+          api.get<ApiPost[]>(`/posts/user/${profileId}`),
+          api.get<{ id: string }[]>(`/reblogs/user/${userId}`),
+          api.get<string[]>('/posts/liked'),
+        ]);
+        const rebloggedIds = new Set(myReblogs.map((p) => p.id));
+        const likedIds = new Set(myLikes);
+        setPosts((prev) => mergePosts(prev, found.map((p) => toPost(p, rebloggedIds, likedIds))));
+      } catch {
+        //the profile still shows whatever the feed already has
       }
     },
     [userId]
@@ -664,5 +764,15 @@ export const useFeed = () => {
     loadComments,
     addComment,
     deleteComment,
+    hasMore,
+    isLoadingMore,
+    loadMore,
+    loadProfilePosts,
+    searchSort,
+    setSearchSort,
+    searchHasMore,
+    isLoadingMoreResults,
+    loadMoreResults,
+
   };
 };

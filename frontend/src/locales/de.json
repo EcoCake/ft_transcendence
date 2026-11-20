@@ -91,7 +91,13 @@
     "postCreated": "Beitrag erstellt",
     "postDeleted": "Beitrag gelöscht",
     "modDeletePost": "Beitrag löschen (Moderation)",
-    "modDeleteHint": "Du löschst den Beitrag von @{{username}}"
+    "modDeleteHint": "Du löschst den Beitrag von @{{username}}",
+    "loadMore": "Mehr Beiträge laden",
+    "loadingMore": "Wird geladen...",
+    "sortNewest": "Neueste",
+    "sortOldest": "Älteste",
+    "sortPopular": "Meiste Likes",
+    "loadMoreResults": "Mehr Ergebnisse laden"
   },
   "settings": {
     "languageTitle": "SPRACHE",

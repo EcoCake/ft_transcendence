@@ -24,6 +24,7 @@ interface PostCardProps {
   onReblogPost?: (postId: string) => void;
   onTagClick?: (tag: string) => void;
   defaultShowComments?: boolean; //post page opens with the comments already showing
+  onImageSize?: (postId: string, width: number, height: number) => void; //natural px size, feed grid sizes the tile with it
 }
 
 export const PostCard: React.FC<PostCardProps> = ({
@@ -37,6 +38,7 @@ export const PostCard: React.FC<PostCardProps> = ({
   onReblogPost,
   onTagClick,
   defaultShowComments = false,
+  onImageSize,
 }) => {
   const { t, i18n } = useTranslation();
   const [showComments, setShowComments] = useState(defaultShowComments);
@@ -207,11 +209,18 @@ export const PostCard: React.FC<PostCardProps> = ({
           )}
 
           {post.imageUrl && (
-            <div className="overflow-hidden rounded-2xl border border-brand-muted/15 bg-brand-surface/30">
+            //photo tiles span 2 columns on desktop, object-cover cut tall images to a wide strip. flex centers the
+            //image at its own aspect ratio instead: wide ones still fill the width (max-w-full), tall ones stop at
+            //max-h and shrink their width to match, the border hugs the picture so no grey bars on the sides
+            <div className="flex justify-center min-w-0">
               <img
                 src={post.imageUrl}
                 alt={t('feed.attachmentAlt', 'Post attachment')}
-                className="w-full max-h-[420px] object-cover hover:scale-[1.01] transition-transform duration-200"
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  onImageSize?.(post.id, img.naturalWidth, img.naturalHeight);
+                }}
+                className="block w-auto h-auto max-w-full max-h-[600px] rounded-2xl border border-brand-muted/15 bg-brand-surface/30"
                 loading="lazy"
               />
             </div>

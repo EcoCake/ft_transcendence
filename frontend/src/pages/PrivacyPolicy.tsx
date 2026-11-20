@@ -16,12 +16,12 @@ export const PrivacyPolicy: React.FC = () => {
             </p>
           </section>
 
-          <section>
+          {/* <section>
             <h4 className="font-bold text-brand-text mb-1">2. GDPR & Data Control</h4>
             <p className="text-brand-text/70">
               In accordance with GDPR compliance, you maintain full ownership of your data. You may request a complete export or deletion of your blog posts and account history at any time.
             </p>
-          </section>
+          </section> */}
 
           <section>
             <h4 className="font-bold text-brand-text mb-1">3. Cookies & Local Storage</h4>

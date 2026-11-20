@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useOutletContext } from 'react-router-dom';
 import { PostComposer } from './PostComposer';
@@ -9,6 +9,7 @@ import { Card } from '../ui/Card';
 import { Spinner } from '../ui/Spinner';
 import type { useFeed } from '../../hooks/useFeed';
 import type { Post } from '../../types/post';
+import { Button } from '../ui/Button';
 
 //grid rows are only as tall as the tallest item sharing that row, so mixed
 //card heights leave dead space under shorter neighbours. giving every tile
@@ -62,8 +63,14 @@ const TILE_MIN_WIDTH = '21rem';
 //varies tile width to create the bento mosaic, image-heavy and long-form posts get more room, quotes/links
 //stay compact. only from md: below that maybe only 1 column fits, and spanning 2 there would make the grid
 //invent a second column off screen
-const getBentoSpan = (post: Post): string => {
-  if (post.type === 'photo' && post.imageUrl) return 'md:col-span-2';
+//photos only get 2 columns when they can actually fill them. portrait ones hit their max height long before
+//the width, and small ones (a 500px gif) are never upscaled, both left a big empty band on the sides.
+//size is only known once the image loaded, until then photos start at 2 columns like before
+const WIDE_PHOTO_MIN_PX = 640; //about the image width of a 2 column tile, below that it cant fill it
+const fillsTwoColumns = (width: number, height: number) => width > height && width >= WIDE_PHOTO_MIN_PX;
+
+const getBentoSpan = (post: Post, isNarrowPhoto: boolean): string => {
+  if (post.type === 'photo' && post.imageUrl) return isNarrowPhoto ? 'col-span-1' : 'md:col-span-2';
   if ((!post.type || post.type === 'text') && post.content.length > 180) return 'md:col-span-2';
   return 'col-span-1';
 };
@@ -84,12 +91,29 @@ export const FeedSection: React.FC = () => {
     addComment,
     deleteComment,
     handleTagClick,
+    hasMore,
+    isLoadingMore,
+    loadMore,
+    searchSort,
+    setSearchSort,
+    searchHasMore,
+    isLoadingMoreResults,
+    loadMoreResults,
   } = useOutletContext<ReturnType<typeof useFeed>>();
   const userSearch = useUserSearch(searchQuery, filterType === 'users');
 
-  //TODO: infinite scroll was removed when this switched to real data, GET /api/posts
-  //returns the whole feed in one go. bring the IntersectionObserver sentinel back
-  //once the backend supports pagination (?cursor= or ?page=)
+  //ids of photo posts whose image is too tall or too small to fill 2 columns
+  const [narrowPhotoIds, setNarrowPhotoIds] = useState<Set<string>>(() => new Set());
+  const handleImageSize = useCallback((postId: string, width: number, height: number) => {
+    const isNarrow = !fillsTwoColumns(width, height);
+    setNarrowPhotoIds((prev) => {
+      if (prev.has(postId) === isNarrow) return prev; //no change, no rerender
+      const next = new Set(prev);
+      if (isNarrow) next.add(postId);
+      else next.delete(postId);
+      return next;
+    });
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -107,6 +131,28 @@ export const FeedSection: React.FC = () => {
             failed={userSearch.failed}
             currentUserId={currentUser.id}
           />
+        </div>
+      )}
+
+      {/* sort, only while searching tags */}
+      {filterType === 'tags' && searchQuery.trim() && (
+        <div className="flex justify-center gap-1">
+          {(['newest', 'oldest', 'popular'] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setSearchSort(s)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors ${
+                searchSort === s ? 'bg-brand-accent/15 text-brand-accent' : 'text-brand-muted hover:text-brand-text'
+              }`}
+            >
+              {s === 'newest'
+                ? t('feed.sortNewest', 'Newest')
+                : s === 'oldest'
+                ? t('feed.sortOldest', 'Oldest')
+                : t('feed.sortPopular', 'Most liked')}
+            </button>
+          ))}
         </div>
       )}
 
@@ -132,7 +178,7 @@ export const FeedSection: React.FC = () => {
           }}
         >
           {posts.map((post) => (
-            <MasonryTile key={post.id} className={`${getBentoSpan(post)} min-w-0`}>
+            <MasonryTile key={post.id} className={`${getBentoSpan(post, narrowPhotoIds.has(post.id))} min-w-0`}>
               <PostCard
                 post={post}
                 currentUser={currentUser}
@@ -143,9 +189,24 @@ export const FeedSection: React.FC = () => {
                 onDeleteComment={deleteComment}
                 onReblogPost={reblogPost}
                 onTagClick={handleTagClick}
+                onImageSize={handleImageSize}
               />
             </MasonryTile>
           ))}
+        </div>
+      )}
+      {!searchQuery.trim() && hasMore && (
+        <div className="flex justify-center">
+          <Button variant="outline" size="sm" disabled={isLoadingMore} onClick={() => void loadMore()}>
+            {isLoadingMore ? t('feed.loadingMore', 'Loading...') : t('feed.loadMore', 'Load more posts')}
+          </Button>
+        </div>
+      )}
+      {filterType === 'tags' && searchQuery.trim() && searchHasMore && (
+        <div className="flex justify-center">
+          <Button variant="outline" size="sm" disabled={isLoadingMoreResults} onClick={() => void loadMoreResults()}>
+            {isLoadingMoreResults ? t('feed.loadingMore', 'Loading...') : t('feed.loadMoreResults', 'Load more results')}
+          </Button>
         </div>
       )}
     </div>
