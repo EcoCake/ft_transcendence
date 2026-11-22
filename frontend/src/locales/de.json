@@ -30,7 +30,7 @@
     "haveAccount": "Schon ein Konto? Anmelden",
     "backToLogin": "Zurück zur Anmeldung",
     "sessionErrorTitle": "Server nicht erreichbar",
-    "sessionErrorBody": "Bei uns ist etwas schiefgelaufen. Bitte versuche es gleich noch einmal.",
+    "sessionErrorBody": "Bei uns ist etwas schiefgelaufen. Bitte versuche es gleich erneut.",
     "sessionExpired": "Deine Sitzung ist abgelaufen, bitte melde dich erneut an.",
     "githubLogin": "Weiter mit GitHub",
     "githubFailed": "GitHub-Anmeldung fehlgeschlagen. Bitte versuche es erneut.",
@@ -96,7 +96,7 @@
     "loadingMore": "Wird geladen...",
     "sortNewest": "Neueste",
     "sortOldest": "Älteste",
-    "sortPopular": "Meiste Likes",
+    "sortPopular": "Beliebteste",
     "loadMoreResults": "Mehr Ergebnisse laden"
   },
   "settings": {
@@ -119,7 +119,7 @@
   },
   "quickActions": {
     "title": "SCHNELLZUGRIFF",
-    "description": "Schnellzugriff",
+    "description": "Kurzbefehle für dein Konto",
     "save": "Speichern",
     "logout": "Abmelden"
   },
@@ -147,7 +147,7 @@
     "bioSaveError": "Bio konnte nicht gespeichert werden",
     "follow": "Folgen",
     "followers": "Follower",
-    "following": "folgt",
+    "following": "gefolgt",
     "noPosts": "Noch keine Beiträge!",
     "noReblogs": "Noch keine Reblogs!",
     "online": "Online",
@@ -267,7 +267,7 @@
     "title": "DATENSCHUTZERKLÄRUNG",
     "updated": "Zuletzt aktualisiert: November 2026",
     "collectTitle": "Welche Daten wir erheben",
-    "collectBody": "Für Benutzerkonten von 42 Ft_Transcendence erheben wir grundlegende Profildaten (Benutzername, E-Mail, Avatar und 2FA-Status), die für den Betrieb deines Microblogging-Kontos notwendig sind.",
+    "collectBody": "Für Benutzerkonten von 42 Ft_Transcendence erheben wir grundlegende Profildaten (Benutzername, E-Mail, Passwort, Anzeigename, Bio, Avatar, Banner, Online- und 2FA-Status) sowie die Inhalte, die du erstellst (Beiträge, Kommentare, Likes, Reblogs, Follows, Blockierungen und private Nachrichten), die für den Betrieb deines Microblogging-Kontos notwendig sind. Dein Passwort wird sicher gespeichert und kann von niemandem gelesen werden, auch nicht von uns.",
     "cookiesTitle": "Cookies & lokaler Speicher",
     "cookiesBody": "Wir verwenden ein notwendiges Sitzungs-Cookie, damit du angemeldet bleibst, und den lokalen Speicher für deine Spracheinstellung.",
     "githubTitle": "Anmeldung mit GitHub",
@@ -275,11 +275,11 @@
   },
   "terms": {
     "title": "NUTZUNGSBEDINGUNGEN",
-    "updated": "Zuletzt aktualisiert: Juli 2026",
+    "updated": "Zuletzt aktualisiert: November 2026",
     "useTitle": "Zulässige Nutzung",
-    "useBody": "Mit der Nutzung von ft_transcendence verpflichtest du dich, keine Inhalte zu veröffentlichen, die gegen die Community-Richtlinien verstoßen, andere Nutzer belästigen oder versuchen, die Infrastruktur der Plattform auszunutzen.",
+    "useBody": "Mit der Nutzung von ft_transcendence verpflichtest du dich, keine illegalen, hasserfüllten oder sexuell expliziten Inhalte zu veröffentlichen, andere Nutzer nicht zu belästigen und nicht zu versuchen, die Infrastruktur der Plattform auszunutzen.",
     "moderationTitle": "Inhalte & Moderation",
-    "moderationBody": "Administratoren und Moderatoren behalten sich das Recht vor, Beiträge zu entfernen, Tags zu löschen oder Konten zu sperren, die gegen die Richtlinien der Seite verstoßen.",
+    "moderationBody": "Administratoren und Moderatoren behalten sich das Recht vor, Beiträge und Kommentare zu entfernen sowie Namen und Bio zu ändern oder Konten zu löschen, die gegen diese Nutzungsbedingungen verstoßen.",
     "availabilityTitle": "Verfügbarkeit der Plattform",
     "availabilityBody": "Dieser Dienst wird im Rahmen eines Lernprojekts für 42 Ft_Transcendence ohne ausdrückliche Gewährleistung bereitgestellt."
   }
