@@ -15,6 +15,8 @@ import { CommentsService } from '../comments/comments.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { deleteUpload } from '../multer.config';
 import type { SearchSort } from './dto/search-posts.dto';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/notification.entity';
 
 //what the feed is allowed to show about a posts author NOT the full User row:
 //Post.author is eager loaded so without this GET /api/posts would hand out every
@@ -50,6 +52,7 @@ export class PostsService {
     private reblogsService: ReblogsService,
     private commentsService: CommentsService,
     private realtime: RealtimeGateway,
+    private notifications: NotificationsService,
   ) {}
 
   private toPublicAuthor(user: User): PublicAuthor {
@@ -221,10 +224,12 @@ export class PostsService {
       throw new ForbiddenException('not your post');
     }
     const imageUrl = post.imageUrl; //grab it before remove() touches the entity
+    const authorId = post.author.id; //same reason
     await this.postsRepository.remove(post);
     await deleteUpload(imageUrl); //post is gone from the db first, then its file
 
     //postId from the param, not post.id: typeorm's remove() clears the id on the entity it removed
     this.realtime.emitToAll('post:deleted', { postId });
+    this.notifications.notify(authorId, userId, NotificationType.POST_REMOVED); //no postId: post is gone, its notifications cascade with it
   }
 }

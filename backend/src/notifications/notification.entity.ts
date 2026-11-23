@@ -14,6 +14,11 @@ export enum NotificationType {
   REBLOG = 'reblog',
   FOLLOW = 'follow',
   COMMENT = 'comment',
+  //admin part
+  POST_REMOVED = 'post_removed',
+  COMMENT_REMOVED = 'comment_removed',
+  PROFILE_EDITED = 'profile_edited',
+  ROLE_CHANGED = 'role_changed',
 }
 
 @Entity()

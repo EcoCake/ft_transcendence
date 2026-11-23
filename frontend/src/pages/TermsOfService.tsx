@@ -9,7 +9,7 @@ export const TermsOfService: React.FC = () => {
     <div className="w-full max-w-3xl mx-auto">
       <SectionCard
         title={t('terms.title', 'TERMS OF SERVICE')}
-        description={t('terms.updated', 'Last updated: July 2026')}
+        description={t('terms.updated', 'Last updated: November 2026')}
       >
         <div className="space-y-4 text-sm text-brand-text/90 leading-relaxed break-words font-medium">
           <section>
@@ -17,7 +17,7 @@ export const TermsOfService: React.FC = () => {
             <p className="text-brand-text/70">
               {t(
                 'terms.useBody',
-                'By accessing ft_transcendence, you agree not to post content that violates community guidelines, harasses other users, or attempts to exploit the platform infrastructure.',
+                'By accessing ft_transcendence, you agree not to post illegal, hateful or sexually explicit content, not to harass other users, and not to attempt to exploit the platform infrastructure.',
               )}
             </p>
           </section>
@@ -27,7 +27,7 @@ export const TermsOfService: React.FC = () => {
             <p className="text-brand-text/70">
               {t(
                 'terms.moderationBody',
-                'Site Administrators and Moderators reserve the right to remove posts, delete tags, or ban accounts that breach site policies.',
+                'Site Administrators and Moderators reserve the right to remove posts and comments, as well as modify names and bios or delete accounts that breach these terms.',
               )}
             </p>
           </section>

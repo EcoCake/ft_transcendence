@@ -1,5 +1,5 @@
 //same shape as PublicNotification in backend/src/notifications/notifications.service.ts
-export type NotificationType = 'like' | 'reblog' | 'follow' | 'comment';
+export type NotificationType = 'like' | 'reblog' | 'follow' | 'comment' | 'post_removed' | 'comment_removed' | 'profile_edited' | 'role_changed';
 
 export interface AppNotification {
   id: string;

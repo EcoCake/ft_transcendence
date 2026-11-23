@@ -44,8 +44,8 @@ export class AdminController {
   }
 
   @Patch(':id')
-  async update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateProfileDto) {
-    return this.adminService.updateUser(id, dto); //to fix bio and displayName if inappropriate
+  async update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateProfileDto, @Req() req: RequestWithUser) {
+    return this.adminService.updateUser(req.user.sub, id, dto); //to fix bio and displayName if inappropriate
   }
 
   //mods get in here too (overrides the class level @Roles), AdminService decides what they may set

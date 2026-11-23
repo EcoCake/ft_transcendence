@@ -9,6 +9,7 @@ import { LikesModule } from '../likes/likes.module';
 import { ReblogsModule } from '../reblogs/reblogs.module';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { CommentsModule } from '../comments/comments.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { CommentsModule } from '../comments/comments.module';
     ReblogsModule,
     CommentsModule,
     RealtimeModule, //for the gateway to announce new/deleted posts live
+    NotificationsModule, //tell the author when a mod removes their post
   ], //AuthModule so JwtAuthGuard can get a JwtService here
   controllers: [PostsController],
   providers: [PostsService],

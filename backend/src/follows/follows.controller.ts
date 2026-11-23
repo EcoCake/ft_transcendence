@@ -19,6 +19,12 @@ export class FollowsController {
 		return this.followsService.unfollow(req.user.sub, userId);
 	}
 
+	@UseGuards(JwtAuthGuard)
+	@Delete('followers/:userId')
+	async removeFollower(@Param('userId', ParseUUIDPipe) userId: string, @Req() req: RequestWithUser) {
+		return this.followsService.unfollow(userId, req.user.sub); //swapped: they stop following
+	}
+
 	@Get(':userId/followers')
 	async findFollowers(@Param('userId', ParseUUIDPipe) userId: string) {
 		return this.followsService.findFollowers(userId);

@@ -157,6 +157,7 @@
     "unfollow": "Unfollow",
     "followedToast": "You followed @{{username}}",
     "unfollowedToast": "You no longer follow @{{username}}",
+    "removeFollower": "Remove",
     "uploadAvatar": "Upload profile picture",
     "uploadBanner": "Upload banner photo",
     "followers_one": "follower",
@@ -175,6 +176,10 @@
     "reblogged": "reblogged your post",
     "followed": "started following you",
     "commented": "commented on your post",
+    "postRemoved": "removed your post",
+    "commentRemoved": "removed your comment",
+    "profileEdited": "edited your profile",
+    "roleChanged": "changed your role",
     "showAll": "Show all notifications",
     "loadMore": "Load older notifications",
     "loadingMore": "Loading..."
@@ -267,7 +272,7 @@
     "title": "PRIVACY POLICY",
     "updated": "Last updated: November 2026",
     "collectTitle": "Information We Collect",
-    "collectBody": "For 42 Ft_Transcendence user accounts, we collect basic profile information (username, email, avatar, and 2FA status) necessary to operate your microblogging account.",
+    "collectBody": "For 42 Ft_Transcendence user accounts, we collect basic profile information (username, email, password, display name, bio, avatar, banner, online status and 2FA status) and the content you create (posts, comments, likes, reblogs, follows, blocks and private messages) necessary to operate your microblogging account. Your password is stored securely and can't be read by anyone, including us.",
     "cookiesTitle": "Cookies & Local Storage",
     "cookiesBody": "We use an essential session cookie to keep you logged in, and local storage for your language preference.",
     "githubTitle": "Login with GitHub",
@@ -275,11 +280,11 @@
   },
   "terms": {
     "title": "TERMS OF SERVICE",
-    "updated": "Last updated: July 2026",
+    "updated": "Last updated: November 2026",
     "useTitle": "Acceptable Use",
-    "useBody": "By accessing ft_transcendence, you agree not to post content that violates community guidelines, harasses other users, or attempts to exploit the platform infrastructure.",
+    "useBody": "By accessing ft_transcendence, you agree not to post illegal, hateful or sexually explicit content, not to harass other users, and not to attempt to exploit the platform infrastructure.",
     "moderationTitle": "Content & Moderation",
-    "moderationBody": "Site Administrators and Moderators reserve the right to remove posts, delete tags, or ban accounts that breach site policies.",
+    "moderationBody": "Site Administrators and Moderators reserve the right to remove posts and comments, as well as modify names and bios or delete accounts that breach these terms.",
     "availabilityTitle": "Platform Availability",
     "availabilityBody": "This service is provided as part of an educational project for 42 Ft_Transcendence without express warranties."
   }

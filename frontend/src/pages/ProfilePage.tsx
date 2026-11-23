@@ -153,6 +153,7 @@ const ProfileContent: React.FC<ProfileContentProps> = ({ feed, profileUser, isOw
         isTogglingFollow={profile.isTogglingFollow}
         followError={profile.error}
         onToggleFollow={() => void handleToggleFollow()}
+        onRemoveFollower={profile.removeFollower}
         onMessage={() => void openChatWithUser(profileUser.id)}
         onDeletePost={feed.deletePost}
         onToggleLike={feed.toggleLike}

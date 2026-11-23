@@ -23,6 +23,14 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({ notification
         return t('notifications.followed', 'started following you');
       case 'comment':
         return t('notifications.commented', 'commented on your post');
+      case 'post_removed':
+        return t('notifications.postRemoved', 'removed your post');
+      case 'comment_removed':
+        return t('notifications.commentRemoved', 'removed your comment');
+      case 'profile_edited':
+        return t('notifications.profileEdited', 'edited your profile');
+      case 'role_changed':
+        return t('notifications.roleChanged', 'changed your role');
     }
   };
 

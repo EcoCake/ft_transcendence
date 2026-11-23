@@ -28,6 +28,7 @@ interface UserProfileProps {
   isTogglingFollow: boolean;
   followError: string | null;
   onToggleFollow: () => void;
+  onRemoveFollower: (id: string) => Promise<void>;
   onMessage?: () => void; //opens a chat window with this user
   onDeletePost: (postId: string) => void;
   onToggleLike: (postId: string) => void;
@@ -58,6 +59,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   isTogglingFollow,
   followError,
   onToggleFollow,
+  onRemoveFollower,
   onMessage,
   onDeletePost,
   onToggleLike,
@@ -409,6 +411,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
         onClose={() => setFollowList(null)}
         followers={followers}
         following={following}
+        onRemoveFollower={isOwnProfile ? onRemoveFollower : undefined}
       />
     </div>
   );

@@ -17,20 +17,13 @@ export const PrivacyPolicy: React.FC = () => {
             <p className="text-brand-text/70">
               {t(
                 'privacy.collectBody',
-                'For 42 Ft_Transcendence user accounts, we collect basic profile information (username, email, avatar, and 2FA status) necessary to operate your microblogging account.',
+                "For 42 Ft_Transcendence user accounts, we collect basic profile information (username, email, password, display name, bio, avatar, banner, online status and 2FA status) and the content you create (posts, comments, likes, reblogs, follows, blocks and private messages) necessary to operate your microblogging account. Your password is stored securely and can't be read by anyone, including us.",
               )}
             </p>
           </section>
 
-          {/* <section>
-            <h4 className="font-bold text-brand-text mb-1">2. GDPR & Data Control</h4>
-            <p className="text-brand-text/70">
-              In accordance with GDPR compliance, you maintain full ownership of your data. You may request a complete export or deletion of your blog posts and account history at any time.
-            </p>
-          </section> */}
-
           <section>
-            <h4 className="font-bold text-brand-text mb-1">3. {t('privacy.cookiesTitle', 'Cookies & Local Storage')}</h4>
+            <h4 className="font-bold text-brand-text mb-1">2. {t('privacy.cookiesTitle', 'Cookies & Local Storage')}</h4>
             <p className="text-brand-text/70">
               {t(
                 'privacy.cookiesBody',
@@ -40,7 +33,7 @@ export const PrivacyPolicy: React.FC = () => {
           </section>
 
           <section>
-            <h4 className="font-bold text-brand-text mb-1">4. {t('privacy.githubTitle', 'Login with GitHub')}</h4>
+            <h4 className="font-bold text-brand-text mb-1">3. {t('privacy.githubTitle', 'Login with GitHub')}</h4>
             <p className="text-brand-text/70">
               {t(
                 'privacy.githubBody',

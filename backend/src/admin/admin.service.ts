@@ -8,6 +8,8 @@ import { UsersService } from '../users/users.service';
 import { User, UserRole } from '../users/user.entity';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { UpdateProfileDto } from '../users/dto/update-profile.dto';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/notification.entity';
 
 //role changes + user deletion, here and not in UsersService because RealtimeModule already imports
 //UsersModule, so UsersService pulling in the gateway would be a circular import
@@ -16,6 +18,7 @@ export class AdminService {
   constructor(
     private usersService: UsersService,
     private realtime: RealtimeGateway,
+    private notifications: NotificationsService,
   ) {}
 
 
@@ -62,12 +65,13 @@ export class AdminService {
     //everyone: the shield/sword next to their name changes on every open feed.
     //their own tabs use it to show/hide the staff buttons without a reload
     this.realtime.emitToAll('user:role', { userId: targetId, role });
+    this.notifications.notify(targetId, actorId, NotificationType.ROLE_CHANGED);
     return saved;
   }
 
   //admin fixes someones display name / bio (inappropriate content). an empty display name is ignored instead of
   //saved, the name everywhere falls back to displayName ?? username and "" would show up as a blank name
-  async updateUser(targetId: string, dto: UpdateProfileDto): Promise<User> {
+  async updateUser(actorId: string, targetId: string, dto: UpdateProfileDto): Promise<User> {
 
     const target = await this.usersService.findById(targetId);
     if (!target) {
@@ -88,6 +92,7 @@ export class AdminService {
       name: saved.displayName ?? saved.username,
       bio: saved.bio ?? null,
     });
+    this.notifications.notify(targetId, actorId, NotificationType.PROFILE_EDITED);
     return saved;
   }
 
