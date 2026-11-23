@@ -44,6 +44,7 @@ export class PostsController {
     //the server writes the link from the file it just saved, the browser never gets to pick one
     const imageUrl = file ? `${UPLOADS_URL_PREFIX}${file.filename}` : undefined;
     const isPhoto = dto.type === PostType.PHOTO;
+    const isLink = dto.type === PostType.LINK;
 
     if (isPhoto && !imageUrl) {
       throw new BadRequestException('photo posts need an image');
@@ -51,8 +52,8 @@ export class PostsController {
     if (!isPhoto && imageUrl) {
       throw new BadRequestException('only photo posts can have an image');
     }
-    if (!isPhoto && !dto.content) {
-      throw new BadRequestException('content should not be empty'); //the isnotempty check from the dto is here now cuz photos can have no text
+    if (!isPhoto && !isLink && !dto.content) {
+      throw new BadRequestException('content should not be empty'); //the isnotempty check from the dto is here now cuz photos can have no text SAME FOR LINKS NOW
     }
 
     return this.postsService.create(dto, req.user.sub, imageUrl);

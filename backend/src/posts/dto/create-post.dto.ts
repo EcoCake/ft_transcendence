@@ -41,8 +41,9 @@ export class CreatePostDto {
   @IsNotEmpty()
   linkUrl?: string;
 
-  @ValidateIf((dto: CreatePostDto) => dto.type === PostType.QUOTE)
+  //dropped validateif so it works w/o attribution since whole job was to check attr field
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
+  @MaxLength(500)
   quoteAttribution?: string;
 }
