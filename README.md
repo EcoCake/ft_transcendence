@@ -201,7 +201,7 @@ All primary keys are UUIDs. Every foreign key uses `ON DELETE CASCADE`, so delet
 | 1 | Use a framework for the frontend | Web | Major | 2 | React with TypeScript | amezoe (lead), sionow |
 | 2 | Use a framework for the backend | Web | Major | 2 | NestJS with TypeScript | sionow (lead), amezoe |
 | 3 | Implement real-time features using WebSockets or similar technology | Web | Major | 2 | Socket.IO gateway authenticated by the JWT cookie, with per-user rooms. Live posts, counters, follows, presence, chat and notifications; clients refetch what they missed after a reconnect | amezoe (lead), sionow |
-| 4 | Allow users to interact with other users | Web | Major | 2 | chat: private messages with message requests; profiles: public profile pages; friends: follow / unfollow, remove someone from your followers, followers and following lists (mutual follows go to the main inbox) | amezoe (chat), sionow (follows) |
+| 4 | Allow users to interact with other users | Web | Major | 2 | chat: private messages; profiles: public profile pages; friends: follow / unfollow, remove someone from your followers, followers and following lists | amezoe (chat), sionow (follows) |
 | 5 | Standard user management and authentication | User Management | Major | 2 | profile editing, avatar upload with a default avatar, follows with live online status, profile pages | sionow (backend), amezoe (frontend, presence) |
 | 6 | Advanced permissions system | User Management | Major | 2 | user / mod / admin roles checked by a `RolesGuard`; admin page to view, edit and delete users and change roles; views and actions depend on the role and update live when it changes; the main admin account is protected from other admins | sionow (backend), amezoe (admin page, moderation UI) |
 | 7 | Use an ORM for the database | Web | Minor | 1 | TypeORM entities and repositories | sionow, amezoe |
@@ -212,8 +212,9 @@ All primary keys are UUIDs. Every foreign key uses `ON DELETE CASCADE`, so delet
 | 12 | Implement advanced search functionality with filters, sorting, and pagination | Web | Minor | 1 | filters: search posts by tags or users by name; sorting: newest, oldest or most liked (done in SQL); pagination: 20 results per page with offset paging and "Load more results" | amezoe (search), sionow (sorting, pagination) |
 | 13 | Support for additional browsers | Accessibility and i18n | Minor | 1 | every feature tested on the latest Chrome, Firefox and Safari with the same UI; no browser-specific limitations found (see Known Limitations) | amezoe (Chrome, Safari), sionow (Firefox) |
 | 14 | A complete notification system for all creation, update, and deletion actions | Web | Minor | 1 | stored in the database and pushed live over the socket (bell with unread badge, paginated notifications page). Other users' actions on your content notify you: likes, reblogs, comments, follows, and moderation (post or comment removed, profile edited, role changed), removed again once action undone. Your own actions get direct feedback in the UI (toasts, live counters) | amezoe (system, bell, page), sionow (moderation notifications) |
+| 15 | Module of choice: privacy and consent controls | Modules of choice | Minor | 1 | message requests: DMs from people you don't follow mutually wait in a separate Requests tab until you accept, decline or reply; platform-wide blocking enforced by the backend in both directions. Details and justification below | amezoe (message requests, blocking, chat), sionow (blocking for likes, comments, reblogs, follows) |
 
-**Total claimed**: 6 Majors × 2 + 8 Minors × 1 = **20 points**. The minimum is 14 and at most 5 bonus points count, so 19 points count.
+**Total claimed**: 6 Majors × 2 + 9 Minors × 1 = **21 points**. The minimum is 14 and at most 5 bonus points count, so 19 points count.
 
 ### Justification of the module choices
 
@@ -235,6 +236,28 @@ We chose modules that a social blogging platform actually needs, so that each on
 | 12 | Advanced search | Once there are many posts, users need to find content: filtering by tags or users, sorting by newest, oldest or most liked, and loading results page by page so large result sets stay fast. |
 | 13 | Additional browsers | Our users don't all use the same browser. Testing every feature on Chrome, Firefox and Safari makes sure nobody gets a broken or different-looking app. |
 | 14 | Notification system | On a social platform most things happen while you're not looking: someone likes or comments on your post, follows you, or a moderator removes your content. Notifications tell you what changed and who did it, live and still there after a reload. |
+| 15 | Privacy and consent controls | See the next section. |
+
+### Module of choice: privacy and consent controls (Minor)
+
+**What it is.** Two features that decide who can reach you:
+
+- **Message requests.** A DM from someone you don't follow mutually doesn't land in your inbox. It waits in a separate **Requests** tab. You can accept it, reply (which also accepts it) or decline it. Until you accept, the sender doesn't see read receipts, so they can't tell whether you opened it. Declining is silent: the sender keeps seeing "pending", and their new messages never reach you. If you start following each other later, the conversation moves to the inbox by itself.
+- **Platform-wide blocking.** Blocking someone stops all interaction in both directions: messages, likes, comments, reblogs and new follows. The backend enforces it in every one of those services (403), so it can't be bypassed by calling the API directly. Open chat windows on both sides lock or unlock live when someone blocks or unblocks.
+
+**Why we chose it.** On a public social platform, anyone can find you through search. Without these controls, any stranger could fill your inbox and keep interacting with your posts. Letting users decide who reaches them is a basic expectation of social apps today, and it makes the platform safer to use.
+
+**Technical challenges.**
+
+- **A silent decline.** Messages in a declined conversation are only sent over the socket to their sender, and declined conversations are filtered out of the recipient's lists in the database query. The recipient never sees them, and the sender gets no signal that they were declined.
+- **Hidden read receipts.** `readAt` is only returned once a conversation is accepted, so opening a request reveals nothing.
+- **A race between "send" and "accept".** If the recipient replies while also clicking Accept, saving the whole conversation could write an old status back. We update only the changed columns, so the status can't flip back to "request".
+- **Moving requests to the inbox.** When two people become mutual followers, their open requests become normal conversations. One query checks all conversations of an inbox at once, not one query per conversation.
+- **Enforcement in every service.** One shared check, `isBlockedEitherWay`, runs in the chat, likes, comments, reblogs and follows services. Blocking twice from two tabs is not an error (`orIgnore`), and the block state for a whole inbox is loaded in one query.
+
+**How it adds value.** The User interaction module only requires a basic chat. This module adds consent on top of it: users choose who can message them and who can interact with them at all, and the rules hold on the server, not only in the UI.
+
+**Why it is a Minor module and not a listed one.** The listed "Advanced chat features" module includes blocking inside the chat, but it can't be claimed without a game, and we don't claim it. Our module is about consent across the whole platform, and message requests are not part of any listed module.
 
 ## Individual Contributions
 
