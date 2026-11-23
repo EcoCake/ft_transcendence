@@ -176,6 +176,10 @@
     "reblogged": "reblogged your post",
     "followed": "started following you",
     "commented": "commented on your post",
+    "postRemoved": "removed your post",
+    "commentRemoved": "removed your comment",
+    "profileEdited": "edited your profile",
+    "roleChanged": "changed your role",
     "showAll": "Show all notifications",
     "loadMore": "Load older notifications",
     "loadingMore": "Loading..."

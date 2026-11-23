@@ -13,7 +13,7 @@
 - **Social interactions**: likes, reblogs, comments, follows, followers/following lists and public profile pages with avatar, banner and bio.
 - **Real time**: new posts, likes, reblogs, comments, follows, profile changes and online status are pushed to every open tab over WebSockets.
 - **Private chat**: direct messages with message requests from people you don't follow back, read receipts and an unread counter.
-- **Notifications**: live notification bell and a notifications page for likes, reblogs, comments and follows.
+- **Notifications**: live notification bell and a notifications page for likes, reblogs, comments and follows, and for moderation actions (post or comment removed, profile edited, role changed).
 - **Moderation**: user / moderator / admin roles, an admin page to edit, promote or delete accounts, and user blocking.
 - **Search**: search posts by tags and search for users.
 - **Languages**: English, German and Russian.
@@ -166,11 +166,9 @@ All primary keys are UUIDs. Every foreign key uses `ON DELETE CASCADE`, so delet
 | **block** | `id`, `blocker` → user, `blocked` → user, `createdAt` | unique (blocker, blocked) |
 | **conversation** | `id`, `pairKey` unique, `initiator` → user, `recipient` → user, `status` enum (request / accepted / declined), `lastMessageAt` timestamptz, `createdAt` | one conversation per pair of users |
 | **message** | `id`, `conversation` → conversation, `sender` → user, `content` varchar, `createdAt` timestamptz, `readAt` timestamptz nullable | index (conversation, createdAt) |
-| **notification** | `id`, `recipient` → user, `actor` → user, `type` enum (like / reblog / follow / comment), `post` → post nullable, `isRead` bool, `createdAt` | index (recipient, createdAt) |
+| **notification** | `id`, `recipient` → user, `actor` → user, `type` enum (like / reblog / follow / comment /post_removed / comment_removed / profile_edited / role_changed), `post` → post nullable, `isRead` bool, `createdAt` | index (recipient, createdAt) |
 
 ## Features List
-
-> *Draft based on the git history. To be checked by both of us.*
 
 | Feature | Description | Member(s) |
 |---|---|---|
@@ -181,22 +179,20 @@ All primary keys are UUIDs. Every foreign key uses `ON DELETE CASCADE`, so delet
 | Posts | text, photo, link and quote posts with hashtags | amezoe, sionow |
 | Photo uploads | images only, 5 MB max, files deleted again if the post is rejected | sionow (uploads), amezoe (cleanup on rejection) |
 | Likes, reblogs, comments | with live counters | sionow (backend), amezoe (frontend) |
-| Follows | follow / unfollow, followers and following lists | sionow (backend), amezoe (frontend) |
+| Follows | follow / unfollow, remove someone from your followers, followers and following lists | sionow (backend), amezoe (frontend) |
 | Real-time updates | Socket.IO gateway, live feed, counters, profile changes | amezoe (gateway and client), sionow (more live events) |
 | Online status | presence tracked per open tab | amezoe |
 | Private chat | DMs, message requests, read receipts, unread badge. Declining a request is silent: the sender keeps seeing "pending" and is never told | amezoe |
-| Notifications | live bell and notifications page, paginated | amezoe |
+| Notifications | live bell and notifications page, paginated; likes, reblogs, comments and follows (removed again once action undone); moderation notifications | amezoe, sionow (mod notif) |
 | Roles and admin | user / mod / admin roles, edit, promote and delete users. The main admin account (from `backend/.env`) cannot be edited, demoted or deleted by other admins | sionow (roles, guard, admin API, main admin protection), amezoe (admin page, moderation tools) |
 | Blocking | blocks chat, likes, comments, reblogs and new follows in both directions, enforced by the backend (403) and not only hidden in the UI | amezoe (blocking, chat), sionow (likes, comments, reblogs, follows) |
 | Search | posts by tags (a post must have every searched tag), users by name; tag results sortable by newest, oldest or most liked, loaded 20 at a time with "Load more results" | amezoe (search), sionow (sorting, pagination) |
 | Feed pagination | the feed loads 20 posts at a time with a "Load more" button (cursor-based, so new posts arriving live don't cause duplicates); profiles load all of that user's posts and reblogs | sionow |
 | Internationalization | English, German, Russian | amezoe (setup), both (translations) |
 | Rate limiting | global limit of 100 requests per minute, plus stricter limits on register, login and 2FA (5 per minute), posts and comments (10 per minute) and chat messages (40 per 10 seconds) | sionow |
-| Privacy policy / terms pages | static legal pages linked from the app | amezoe |
+| Privacy policy / terms pages | legal pages linked from the app, translated into all 3 languages | amezoe |
 
 ## Modules
-
-> *Draft. Statuses are our own check against the subject (v21.2) and will be updated before the evaluation.*
 
 ### Claimed modules
 
@@ -215,12 +211,11 @@ All primary keys are UUIDs. Every foreign key uses `ON DELETE CASCADE`, so delet
 | 11 | Custom-made design system with reusable components | Web | Minor | 1 | 14 shared UI components (Button, Input, Modal, Toast, Avatar, Dropdown…), brand color palette in the Tailwind config, typography (Space Grotesk for headings, Hack / JetBrains Mono and Plus Jakarta Sans for text), icon set | amezoe (lead), sionow |
 | 12 | Implement advanced search functionality with filters, sorting, and pagination | Web | Minor | 1 | filters: search posts by tags or users by name; sorting: newest, oldest or most liked (done in SQL); pagination: 20 results per page with offset paging and "Load more results" | amezoe (search), sionow (sorting, pagination) |
 | 13 | Support for additional browsers | Accessibility and i18n | Minor | 1 | every feature tested on the latest Chrome, Firefox and Safari with the same UI; no browser-specific limitations found (see Known Limitations) | amezoe (Chrome, Safari), sionow (Firefox) |
+| 14 | A complete notification system for all creation, update, and deletion actions | Web | Minor | 1 | stored in the database and pushed live over the socket (bell with unread badge, paginated notifications page). Other users' actions on your content notify you: likes, reblogs, comments, follows, and moderation (post or comment removed, profile edited, role changed), removed again once action undone. Your own actions get direct feedback in the UI (toasts, live counters) | amezoe (system, bell, page), sionow (moderation notifications) |
 
-**Total claimed**: 6 Majors × 2 + 7 Minors × 1 = **19 points** (the minimum is 14, plus up to 5 bonus points).
+**Total claimed**: 6 Majors × 2 + 8 Minors × 1 = **20 points**. The minimum is 14 and at most 5 bonus points count, so 19 points count.
 
 ### Justification of the module choices
-
-> *Draft, to be checked by both of us.*
 
 We chose modules that a social blogging platform actually needs, so that each one adds something users notice rather than being added only for points.
 
@@ -239,6 +234,7 @@ We chose modules that a social blogging platform actually needs, so that each on
 | 11 | Design system | With many pages built by two people, shared components (buttons, inputs, modals, toasts) keep the look consistent and avoid writing the same UI twice. |
 | 12 | Advanced search | Once there are many posts, users need to find content: filtering by tags or users, sorting by newest, oldest or most liked, and loading results page by page so large result sets stay fast. |
 | 13 | Additional browsers | Our users don't all use the same browser. Testing every feature on Chrome, Firefox and Safari makes sure nobody gets a broken or different-looking app. |
+| 14 | Notification system | On a social platform most things happen while you're not looking: someone likes or comments on your post, follows you, or a moderator removes your content. Notifications tell you what changed and who did it, live and still there after a reload. |
 
 ## Individual Contributions
 
@@ -254,7 +250,7 @@ We chose modules that a social blogging platform actually needs, so that each on
 
 - **Main areas**: backend and security.
 - **Authentication**: register / login with bcrypt and JWT cookies, GitHub OAuth, 2FA (TOTP + QR code), admin account seeding.
-- **Backend features**: users, follows, likes, reblogs and comments services; the roles and permissions system (`RolesGuard`, admin API, protection of the main admin account); file uploads (photo posts, avatars, banners); blocking for likes, comments, reblogs and follows; feed pagination; search sorting and pagination.
+- **Backend features**: users, follows, likes, reblogs and comments services; the roles and permissions system (`RolesGuard`, admin API, protection of the main admin account); file uploads (photo posts, avatars, banners); blocking for likes, comments, reblogs and follows; removing followers; notifications for moderation actions; feed pagination; search sorting and pagination.
 - **Security**: rate limiting, request validation, keeping sensitive fields out of API responses.
 - **Frontend**: login page, settings and profile parts, the live events for the admin page, upload checks before sending (type and size), and translated error messages.
 - **Challenges**: circular imports (avoided by creating separate service and else keeping one directional) and interaction flow
@@ -286,6 +282,7 @@ We chose modules that a social blogging platform actually needs, so that each on
 We used AI assistants as a learning and support tool, mainly to:
 
 - **explain concepts** we had not used before (for example NestJS modules and dependency injection, React hooks, WebSockets, JWT and OAuth flows);
-- **explain and fix syntax** errors, especially in TypeScript, which was new to us.
-
-*TODO: more uses may be added (code review, debugging…) along with the parts of the project they concerned.*
+- **explain and fix syntax** errors, especially in TypeScript, which was new to us;
+- **translation checks** double-check our translation;
+- **code review** to point out bad practices and suggest library functions;
+- **Documentation** structuring the README.

@@ -175,7 +175,11 @@
     "liked": "hat deinen Beitrag geliked",
     "reblogged": "hat deinen Beitrag rebloggt",
     "followed": "folgt dir jetzt",
-    "commented": "hat deinen Post kommentiert",
+    "commented": "hat deinen Beitrag kommentiert",
+    "postRemoved": "hat deinen Beitrag entfernt",
+    "commentRemoved": "hat deinen Kommentar entfernt",
+    "profileEdited": "hat dein Profil bearbeitet",
+    "roleChanged": "hat deine Rolle geändert",
     "showAll": "Alle Benachrichtigungen anzeigen",
     "loadMore": "Ältere Benachrichtigungen laden",
     "loadingMore": "Wird geladen..."

@@ -101,6 +101,7 @@ export class CommentsService {
 		//commentId from the param, typeorm's remove() clears the id on the entity
 		this.announceDeleted(postId, commentId).catch((err) => this.logger.error(err));
 		this.retractCommentNotification(postAuthorId, commenterId, postId).catch((err) => this.logger.error(err));
+		this.notifications.notify(commenterId, userId, NotificationType.COMMENT_REMOVED, postId); //skipped when you delete your own 
 	}
 
 	//the notification is per person per post, not per comment: only take it back once they have
