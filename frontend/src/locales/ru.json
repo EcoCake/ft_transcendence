@@ -158,6 +158,7 @@
 "unfollow": "Отписаться",
 "followedToast": "Вы подписались на @{{username}}",
 "unfollowedToast": "Вы больше не подписаны на @{{username}}",
+"removeFollower": "Удалить",
 "uploadAvatar": "Загрузить фото профиля",
 "uploadBanner": "Загрузить баннер",
 "followers_one": "подписчик",

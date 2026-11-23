@@ -15,11 +15,12 @@ interface FollowListModalProps {
   onClose: () => void;
   followers: FollowUser[];
   following: FollowUser[];
+  onRemoveFollower?: (id: string) => void;
 }
 
 //who follows this person / who they follow, opened from the counts on a profile. the lists come from
 //useProfile so they stay live (someone follows while its open -> they show up)
-export const FollowListModal: React.FC<FollowListModalProps> = ({ tab, onTabChange, onClose, followers, following }) => {
+export const FollowListModal: React.FC<FollowListModalProps> = ({ tab, onTabChange, onClose, followers, following, onRemoveFollower }) => {
   const { t } = useTranslation();
   const { isUserOnline } = usePresence();
   const users = tab === 'following' ? following : followers;
@@ -62,12 +63,12 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({ tab, onTabChan
         ) : (
           <ul className="max-h-[60vh] overflow-y-auto -mx-2 space-y-0.5">
             {users.map((user) => (
-              <li key={user.id}>
+              <li key={user.id} className="flex items-center gap-2">
                 {/* closing on click: the profile page stays mounted when only the username changes */}
                 <Link
                   to={`/profile/${user.username}`}
                   onClick={onClose}
-                  className="flex items-center gap-3 min-w-0 rounded-xl px-2 py-2 hover:bg-brand-muted/10 transition-colors"
+                  className="flex flex-1 items-center gap-3 min-w-0 rounded-xl px-2 py-2 hover:bg-brand-muted/10 transition-colors"
                 >
                   <Avatar
                     src={user.avatar}
@@ -86,6 +87,16 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({ tab, onTabChan
                     <span className="block truncate text-xs text-brand-muted">@{user.username}</span>
                   </span>
                 </Link>
+                {/* own profile only (prop is undefined elsewhere). sits next to the Link, not inside, so clicking it doesnt open their profile */}
+                {tab === 'followers' && onRemoveFollower && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveFollower(user.id)}
+                    className="shrink-0 px-2 py-1 rounded-lg text-xs font-bold text-brand-muted hover:text-danger transition-colors"
+                  >
+                    {t('profile.removeFollower', 'Remove')}
+                  </button>
+                )}
               </li>
             ))}
           </ul>

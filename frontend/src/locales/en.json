@@ -157,6 +157,7 @@
     "unfollow": "Unfollow",
     "followedToast": "You followed @{{username}}",
     "unfollowedToast": "You no longer follow @{{username}}",
+    "removeFollower": "Remove",
     "uploadAvatar": "Upload profile picture",
     "uploadBanner": "Upload banner photo",
     "followers_one": "follower",

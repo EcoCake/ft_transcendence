@@ -117,6 +117,14 @@ export const useProfile = (userId: string) => {
     }
   }, [user, userId, followers, isTogglingFollow]);
 
+  const removeFollower = useCallback(async (followerId: string) => {
+    try {
+      await api.delete(`/follows/followers/${followerId}`);
+    } catch {
+      //nothing removed, list stays as it is
+    }
+  }, []);
+
   return {
     followers,
     following,
@@ -126,5 +134,6 @@ export const useProfile = (userId: string) => {
     isTogglingFollow,
     error,
     toggleFollow,
+    removeFollower,
   };
 };
