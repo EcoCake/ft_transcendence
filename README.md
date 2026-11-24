@@ -79,7 +79,6 @@ Then open **https://localhost**. Caddy uses a self-signed certificate for local 
 | `make clean` | stops and removes the containers (data is kept) |
 | `make fclean` | also deletes the volumes (database, uploads) **and runs `docker system prune -af --volumes`, which removes all unused Docker images and volumes on the machine, not only this project's** |
 | `make re` | `fclean` then `up` |
-| `make test-api` | runs the API smoke-test script (containers must be running) |
 
 ## Team Information
 

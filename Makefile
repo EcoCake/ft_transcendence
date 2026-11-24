@@ -3,9 +3,6 @@ all : up
 up :
 	@docker compose -f ./docker-compose.yml up
 
-test-api :
-	@./scripts/test-api.sh
-
 seed :
 	@docker exec notestoself_backend node scripts/seed.js
 
