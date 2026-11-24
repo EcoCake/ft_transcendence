@@ -34,7 +34,7 @@ export const PolicyLayout: React.FC = () => {
               page gets wider than the screen and mobile browsers push the fixed footer
               below the visible area */}
           <Link to="/login" className="text-base sm:text-lg font-black min-w-0 truncate hover:opacity-80 transition-opacity">
-            ft_transcendence<span className="text-brand-accent">.</span>
+            notes_to_self<span className="text-brand-accent">.</span>
           </Link>
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <LanguageSwitcher />

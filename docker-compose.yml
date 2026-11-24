@@ -3,13 +3,13 @@ version: '3.8'
 services:
   postgres:
     image: postgres:15-alpine
-    container_name: tumblr_db
+    container_name: notestoself_db
     environment:
       POSTGRES_USER: ${DB_USER:?set DB_USER in .env}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       POSTGRES_DB: ${DB_NAME:?set DB_NAME in .env}
-    ports:
-      - "5432:5432"
+    # no host port on purpose: only the backend talks to the db, over the compose network (postgres:5432).
+    # for a manual look use: docker exec -it notestoself_db psql -U <DB_USER> -d <DB_NAME>
     volumes:
       - pgdata:/var/lib/postgresql/data
 
@@ -17,7 +17,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile.dev
-    container_name: tumblr_backend
+    container_name: notestoself_backend
     env_file:
       - ./backend/.env
     volumes:
@@ -35,7 +35,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile.dev
-    container_name: tumblr_frontend
+    container_name: notestoself_frontend
     volumes:
       - ./frontend:/usr/src/app
       - /usr/src/app/node_modules
@@ -48,7 +48,7 @@ services:
   # --- CADDY SERVICE ---
   caddy:
     image: caddy:2-alpine
-    container_name: tumblr_caddy
+    container_name: notestoself_caddy
     ports:
       - "80:80"     # Standard HTTP
       - "443:443"   # Secure HTTPS

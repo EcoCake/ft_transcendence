@@ -6,6 +6,9 @@ up :
 test-api :
 	@./scripts/test-api.sh
 
+seed :
+	@docker exec notestoself_backend node scripts/seed.js
+
 clean :
 	@docker compose -f ./docker-compose.yml down
 

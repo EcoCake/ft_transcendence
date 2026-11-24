@@ -17,7 +17,7 @@ export const TermsOfService: React.FC = () => {
             <p className="text-brand-text/70">
               {t(
                 'terms.useBody',
-                'By accessing ft_transcendence, you agree not to post illegal, hateful or sexually explicit content, not to harass other users, and not to attempt to exploit the platform infrastructure.',
+                'By accessing notes to self, you agree not to post illegal, hateful or sexually explicit content, not to harass other users, and not to attempt to exploit the platform infrastructure.',
               )}
             </p>
           </section>

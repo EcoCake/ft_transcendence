@@ -222,7 +222,7 @@ export class AuthService implements OnModuleInit{
     const headers = {
       Authorization: `Bearer ${tokenData.access_token}`,
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'ft_transcendence', //github api rejects requests without one
+      'User-Agent': 'notestoself', //github api rejects requests without one
     };
     const [userRes, emailsRes] = await Promise.all([ //both at once possible
       fetch('https://api.github.com/user', { headers, signal: AbortSignal.timeout(10000) }),

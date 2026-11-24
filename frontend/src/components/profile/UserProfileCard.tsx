@@ -45,7 +45,7 @@ export const UserProfileCard: React.FC = () => {
       )}
 
       <div className={`flex flex-wrap gap-2.5 ${user.bio ? '' : 'mt-6'}`}>
-        <Badge variant="primary">#ft_transcendence</Badge>
+        <Badge variant="primary">#notestoself</Badge>
         <Badge variant="secondary" className="capitalize">{user.role}</Badge>
       </div>
     </Card>

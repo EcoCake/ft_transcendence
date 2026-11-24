@@ -11,7 +11,7 @@ export const Footer: React.FC = () => {
     <footer className="fixed bottom-0 inset-x-0 z-40 h-12 flex items-center border-t border-brand-muted/20 bg-brand-surface/90 backdrop-blur-md px-4 sm:px-8">
       <div className="max-w-5xl mx-auto w-full flex items-center justify-between gap-3 text-[11px] sm:text-xs font-mono text-brand-muted">
         <div className="hidden sm:block truncate">
-          © 2026 <span className="font-bold text-brand-text">ft_transcendence</span>
+          © 2026 <span className="font-bold text-brand-text">notes_to_self</span>
         </div>
         <nav aria-label={t('footer.navLabel', 'Footer navigation')} className="flex gap-4 sm:gap-6 mx-auto sm:mx-0">
           <Link

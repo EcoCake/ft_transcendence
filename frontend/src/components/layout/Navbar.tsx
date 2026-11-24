@@ -37,7 +37,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           to="/feed"
           className="text-lg font-black text-brand-text shrink-0 hover:opacity-80 transition-opacity"
         >
-          ft_transcendence<span className="text-brand-accent">.</span>
+          notes_to_self<span className="text-brand-accent">.</span>
         </NavLink>
 
         {/* embedded compact searchbar - wraps to its own row below sm breakpoint so it never fights nav links for space */}

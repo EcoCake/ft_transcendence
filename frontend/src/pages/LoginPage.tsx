@@ -97,7 +97,7 @@ export const LoginPage: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1 text-center">
             <p className="text-lg font-black">
-              ft_transcendence<span className="text-brand-accent">.</span>
+              notes_to_self<span className="text-brand-accent">.</span>
             </p>
             <h1 className="text-sm font-semibold text-brand-muted">{title}</h1>
           </div>

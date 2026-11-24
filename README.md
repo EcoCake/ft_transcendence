@@ -1,10 +1,10 @@
 *This project has been created as part of the 42 curriculum by amezoe, sionow.*
 
-# tumblr_name_placeholder
+# notes to self
 
 ## Description
 
-**tumblr_name_placeholder** is a Tumblr-inspired social blogging platform built as our ft_transcendence project. The goal is a complete, secure, real-time web application: users publish short posts of different kinds, follow each other, react to posts, and chat privately, and everything they see updates live without reloading the page.
+**notes to self** is a Tumblr-inspired social blogging platform built as our ft_transcendence project. The goal is a complete, secure, real-time web application: users publish short posts of different kinds, follow each other, react to posts, and chat privately, and everything they see updates live without reloading the page.
 
 ### Key features
 
