@@ -109,4 +109,4 @@ Built by a team of two at 42:
 
 ---
 
-*Built at [42](https://42.fr) as the ft_transcendence project. The README submitted for evaluation, with modules, points and justifications, is kept at the [`42-evaluation` tag](https://github.com/EcoCake/ft_transcendence/tree/42-evaluation).*
+*Built at [42](https://42.fr) as the ft_transcendence project. The README submitted for evaluation, with modules, points and justifications, is kept at the [`42_evaluation` tag](https://github.com/EcoCake/ft_transcendence/tree/42_evaluation).*
